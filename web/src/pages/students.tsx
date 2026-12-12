@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { api, saveBlob } from '@/lib/api';
 import { useMe } from '@/lib/auth';
+import { readStudentSheet, type SheetResult } from '@/lib/student-sheet';
 import { num, projectStatus, yearName } from '@/lib/format';
 import { useAction, useList, useListParams } from '@/lib/hooks';
 import type { Issue, Student, StudentProfile } from '@/lib/types';
@@ -38,24 +39,31 @@ interface ImportResult { committed: boolean; valid: number; skipped: number; err
 
 function ImportDialog({ onClose }: { onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null);
+  const [sheet, setSheet] = useState<SheetResult | null>(null);
   const [preview, setPreview] = useState<ImportResult | null>(null);
   const send = (f: File, commit: boolean) => {
     const form = new FormData();
     form.append('file', f);
     return api.post<ImportResult>(`/students/import?commit=${commit}`, form);
   };
-  const check = useAction((f: File) => send(f, false), { onSuccess: setPreview });
-  const commit = useAction(() => send(file!, true), { success: (r) => `${r.valid} students imported`, onSuccess: onClose });
+  const check = useAction(async (f: File) => {
+    const read = /\.xlsx$/i.test(f.name) ? await readStudentSheet(f) : null;
+    setSheet(read);
+    return send(read?.file ?? f, false);
+  }, { onSuccess: setPreview });
+  const commit = useAction(() => send(sheet?.file ?? file!, true), { success: (r) => `${r.valid} students imported`, onSuccess: onClose });
   const template = () => saveBlob(new Blob(['niat_id,name,year\r\n'], { type: 'text/csv' }), 'students-template.csv');
   return (
     <FormDialog open onOpenChange={onClose} title="Import students" submit={preview?.valid ? `Import ${preview.valid}` : 'Import'} busy={commit.isPending || check.isPending} disabled={!preview?.valid} onSubmit={() => commit.mutate()}
-      description="Choose a CSV file with the columns niat_id, name and year (1 to 4). Email, phone and department are optional. Nothing is saved until you press Import.">
+      description="Choose your Excel sheet (.xlsx) or a CSV file. Only the NIAT ID, name and year are taken from an Excel sheet. Nothing is saved until you press Import.">
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" asChild><label className="cursor-pointer"><FileUp />{file ? 'Choose another file' : 'Choose file'}
-          <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPreview(null); check.mutate(f); } e.target.value = ''; }} /></label></Button>
+          <input type="file" accept=".xlsx,.csv,text/csv" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPreview(null); setSheet(null); check.mutate(f); } e.target.value = ''; }} /></label></Button>
         <Button type="button" variant="ghost" onClick={template}><Download />Template</Button>
       </div>
       {file && <p className="truncate text-sm text-muted-foreground">{file.name}</p>}
+      {check.isPending && <p className="text-sm" role="status">Reading the list…</p>}
+      {check.error && <p className="text-sm text-destructive" role="alert">{check.error.message}</p>}
       {preview && (
         <div className="space-y-2 text-sm" role="status">
           <p>{num(preview.valid)} ready to import. {num(preview.skipped)} already registered, so they are skipped.{preview.errors.length > 0 && ` ${num(preview.errors.length)} have problems and will not be imported:`}</p>
@@ -64,6 +72,11 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
               {preview.errors.map((e) => <li key={e.row} className="px-3 py-1.5">Row {e.row}{e.niatId && <>, <Code>{e.niatId}</Code></>}: {e.message}</li>)}
             </ul>
           )}
+          {sheet && sheet.withoutId.length > 0 && (
+            <details><summary className="cursor-pointer">{num(sheet.withoutId.length)} without a NIAT ID are left out</summary>
+              <ul className="mt-1 max-h-40 divide-y overflow-y-auto rounded-md border">{sheet.withoutId.map((n) => <li key={n} className="px-3 py-1.5">{n}</li>)}</ul></details>
+          )}
+          {sheet && sheet.unnamed.length > 0 && <p>{num(sheet.unnamed.length)} without a name are left out: {sheet.unnamed.join(', ')}</p>}
         </div>
       )}
     </FormDialog>
@@ -81,7 +94,7 @@ export function Students() {
   return (
     <>
       <PageHeader title="Students">
-        {admin && <><Button variant="outline" className="bg-card" onClick={() => setImporting(true)}><FileUp />Import CSV</Button><Button onClick={() => set({ new: 1 })}><Plus />Add student</Button></>}
+        {admin && <><Button variant="outline" className="bg-card" onClick={() => setImporting(true)}><FileUp />Import list</Button><Button onClick={() => set({ new: 1 })}><Plus />Add student</Button></>}
       </PageHeader>
       <Panel>
         <div className="flex flex-wrap gap-2 border-b p-3">
@@ -90,7 +103,7 @@ export function Students() {
           <Choice className="w-full sm:w-52" label="Show" all="All active students" value={show} onChange={(v) => set({ show: v })} options={[['holding', 'Holding components'], ['inactive', 'Inactive']]} />
         </div>
         <DataTable<Student> query={q} onRow={(s) => navigate(`/students/${s.id}`)}
-          empty={get('search') || show || year ? <Empty icon={GraduationCap} title="No students match" /> : <Empty icon={GraduationCap} title="No students yet">{admin ? 'Add them one at a time or import a CSV file.' : 'The Super Admin can add them.'}</Empty>}
+          empty={get('search') || show || year ? <Empty icon={GraduationCap} title="No students match" /> : <Empty icon={GraduationCap} title="No students yet">{admin ? 'Add them one at a time or import your Excel sheet.' : 'The Super Admin can add them.'}</Empty>}
           cols={[
             { header: 'Student', cell: (s) => <NameLink to={`/students/${s.id}`}>{s.name}</NameLink> },
             { header: 'NIAT ID', cell: (s) => <Code>{s.niatId}</Code> },
