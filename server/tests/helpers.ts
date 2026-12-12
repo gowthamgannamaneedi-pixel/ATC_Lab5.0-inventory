@@ -14,8 +14,9 @@ export const token = (sub: string, over: { iss?: string; exp?: string; key?: Uin
     .setIssuer(over.iss ?? 'http://auth.test/auth/v1').setIssuedAt().setExpirationTime(over.exp ?? '1h').sign(over.key ?? secret);
 
 export async function login(role: UserRole, extra: { canAddInventory?: boolean } = {}) {
-  const id = uuid();
-  await prisma.user.create({ data: { id, email: `${id}@lab.test`, fullName: `${role} ${id.slice(0, 4)}`, role, ...extra } });
+  // The database allows one Super Admin, and the test files share a database.
+  const id = role === 'SUPER_ADMIN' ? '00000000-0000-4000-8000-000000000001' : uuid();
+  await prisma.user.createMany({ skipDuplicates: true, data: { id, email: `${id}@lab.test`, fullName: `${role} ${id.slice(0, 4)}`, role, ...extra } });
   const auth = `Bearer ${await token(id)}`;
   const call = (method: 'get' | 'post' | 'put' | 'patch' | 'delete') => (path: string, body?: object) => {
     const r = request(app)[method](`/api${path}`).set('Authorization', auth);

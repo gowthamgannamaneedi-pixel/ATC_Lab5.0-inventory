@@ -59,7 +59,7 @@ export function Adjustments() {
   const q = useList<Adjustment>('/adjustments', { status: get('status'), page });
   return (
     <>
-      <PageHeader title="Adjustments" description={admin ? 'Corrections to the count, including requests from coordinators' : 'Corrections you request here are approved by a Super Admin'} />
+      <PageHeader title="Adjustments" description={admin ? 'Corrections to the count, including requests from coordinators' : 'Corrections you request here are approved by the Super Admin'} />
       <Panel>
         <div className="border-b p-3"><Choice className="w-full sm:w-44" label="Status" all="Any status" value={get('status')} onChange={(v) => set({ status: v })} options={Object.entries(state).map(([k, [l]]) => [k, l] as const)} /></div>
         <DataTable<Adjustment> query={q} empty={<Empty icon={ClipboardCheck} title="No adjustments">To correct a count, open the packet and choose Update quantity.</Empty>} cols={[

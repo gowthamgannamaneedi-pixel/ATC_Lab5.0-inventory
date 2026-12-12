@@ -64,7 +64,7 @@ export async function studentProfile(id: string) {
 
 students.get('/:id', async (req, res) => res.json(await studentProfile(idParam.parse(req.params).id)));
 
-// Managing student records is a Super Admin task; coordinators view them.
+// Managing student records is the Super Admin task; coordinators view them.
 students.post('/', requireAdmin, async (req, res) => {
   const s = await prisma.student.create({ data: studentBody.parse(req.body) });
   await audit(prisma, actorOf(req), 'student.create', 'student', s.id, s);

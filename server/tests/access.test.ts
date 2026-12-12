@@ -49,6 +49,15 @@ describe('roles', () => {
   });
 });
 
+describe('one super admin', () => {
+  it('cannot be joined by a second one through the API or the database', async () => {
+    expect((await admin.post('/users', { role: 'SUPER_ADMIN', email: 'two@lab.test', fullName: 'Second Admin', password: 'long-enough-pw' })).status).toBe(400);
+    expect((await admin.patch(`/users/${coord.id}`, { role: 'SUPER_ADMIN' })).status).toBe(400);
+    await expect(prisma.user.update({ where: { id: coord.id }, data: { role: 'SUPER_ADMIN' } })).rejects.toThrow();
+    expect(await prisma.user.count({ where: { role: 'SUPER_ADMIN' } })).toBe(1);
+  });
+});
+
 describe('students and projects', () => {
   const upload = (csv: string, commit = false) => request(app).post(`/api/students/import?commit=${commit}`);
   it('previews a CSV, then imports only the valid rows', async () => {

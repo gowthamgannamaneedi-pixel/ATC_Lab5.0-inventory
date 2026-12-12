@@ -1,7 +1,7 @@
 import { KeyRound, Plus, ScrollText, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { NameLink } from '@/components/records';
-import { Choice, Code, Confirm, DataTable, Empty, Field, FormDialog, PageHeader, Pager, Panel, SearchBox, Status, TextField } from '@/components/shared';
+import { Choice, Code, Confirm, DataTable, Empty, FormDialog, PageHeader, Pager, Panel, SearchBox, Status, TextField } from '@/components/shared';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { api } from '@/lib/api';
@@ -10,23 +10,20 @@ import { formatDateTime, roleName } from '@/lib/format';
 import { useAction, useList, useListParams } from '@/lib/hooks';
 import type { User } from '@/lib/types';
 
-const STAFF = [['LAB_COORDINATOR', roleName.LAB_COORDINATOR], ['SUPER_ADMIN', roleName.SUPER_ADMIN]] as const;
-
 function UserDialog({ user: u, onClose }: { user?: User; onClose: () => void }) {
-  const me = useMe();
-  const [f, setF] = useState({ fullName: u?.fullName ?? '', email: u?.email ?? '', role: u?.role ?? 'LAB_COORDINATOR', canAddInventory: u?.canAddInventory ?? false, password: '' });
-  const student = u?.role === 'STUDENT';
+  const [f, setF] = useState({ fullName: u?.fullName ?? '', email: u?.email ?? '', canAddInventory: u?.canAddInventory ?? false });
+  const [password, setPassword] = useState('');
+  const coordinator = !u || u.role === 'LAB_COORDINATOR';
   const save = useAction(() => (u
-    ? api.patch(`/users/${u.id}`, { fullName: f.fullName, ...(!student && { role: f.role, canAddInventory: f.canAddInventory }) })
-    : api.post('/users', f)), { success: u ? 'User saved' : 'User added', onSuccess: onClose });
+    ? api.patch(`/users/${u.id}`, { fullName: f.fullName, ...(coordinator && { canAddInventory: f.canAddInventory }) })
+    : api.post('/users', { ...f, role: 'LAB_COORDINATOR', password })), { success: u ? 'User saved' : 'Coordinator added', onSuccess: onClose });
   return (
-    <FormDialog open onOpenChange={onClose} title={u ? 'Edit user' : 'Add coordinator or admin'} submit={u ? 'Save' : 'Add user'} busy={save.isPending} onSubmit={() => save.mutate()}
+    <FormDialog open onOpenChange={onClose} title={u ? 'Edit user' : 'Add coordinator'} submit={u ? 'Save' : 'Add coordinator'} busy={save.isPending} onSubmit={() => save.mutate()}
       description={u ? u.email : 'Student logins are created from the student’s profile.'}>
       <TextField label="Full name" required minLength={2} value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} />
       {!u && <TextField label="Email" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}
-      {!student && <Field label="Role">{(id) => <Choice id={id} value={f.role} onChange={(v) => u?.id !== me.id && setF({ ...f, role: v as User['role'] })} options={STAFF} />}</Field>}
-      {f.role === 'LAB_COORDINATOR' && <label className="flex items-center gap-3 text-sm"><Switch checked={f.canAddInventory} onCheckedChange={(v) => setF({ ...f, canAddInventory: v })} />Can add components, packets and boxes</label>}
-      {!u && <TextField label="Temporary password" type="text" autoComplete="off" required minLength={10} hint="At least 10 characters. They can change it after signing in." value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />}
+      {coordinator && <label className="flex items-center gap-3 text-sm"><Switch checked={f.canAddInventory} onCheckedChange={(v) => setF({ ...f, canAddInventory: v })} />Can add components, packets and boxes</label>}
+      {!u && <TextField label="Password" type="text" autoComplete="off" required minLength={10} hint="At least 10 characters. Give it to them yourself; no email is sent. They can change it after signing in." value={password} onChange={(e) => setPassword(e.target.value)} />}
     </FormDialog>
   );
 }
@@ -50,11 +47,11 @@ export function Users() {
   const access = useAction(() => api.patch(`/users/${u!.id}`, { isActive: !u!.isActive }), { success: u?.isActive ? 'Access removed' : 'Access restored', onSuccess: () => setOpen(null) });
   return (
     <>
-      <PageHeader title="Users" description="People who can sign in"><Button onClick={() => setOpen({ what: 'new' })}><Plus />Add user</Button></PageHeader>
+      <PageHeader title="Users" description="People who can sign in"><Button onClick={() => setOpen({ what: 'new' })}><Plus />Add coordinator</Button></PageHeader>
       <Panel>
         <div className="flex flex-wrap gap-2 border-b p-3">
           <SearchBox placeholder="Name or email" />
-          <Choice className="w-full sm:w-44" label="Role" all="All roles" value={get('role')} onChange={(v) => set({ role: v })} options={[...STAFF, ['STUDENT', roleName.STUDENT]]} />
+          <Choice className="w-full sm:w-44" label="Role" all="All roles" value={get('role')} onChange={(v) => set({ role: v })} options={Object.entries(roleName)} />
         </div>
         <DataTable<User> query={q} empty={<Empty icon={UsersRound} title="No users match" />} cols={[
           { header: 'Name', cell: (x) => <>{x.student ? <NameLink to={`/students/${x.student.id}`}>{x.fullName}</NameLink> : <span className="font-medium">{x.fullName}</span>}<span className="block text-xs font-normal text-muted-foreground">{x.email}</span></> },

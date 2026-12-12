@@ -29,9 +29,9 @@ Settle the web address first. It is printed inside every QR label as `APP_URL`, 
 ### 1. Supabase (database and sign-in)
 
 1. Create a project in a region near the lab.
-2. Under **Authentication > Sign In / Providers**, turn off new sign-ups. Accounts are made inside the app.
-3. Under **Authentication > URL Configuration**, set the Site URL to your web address and add `https://your-web-address/**` as a redirect URL. Password reset needs this.
-4. Set up your own SMTP server under **Authentication > Emails**. The built-in sender only suits testing.
+2. Under **Authentication > Sign In / Providers**, turn off new sign-ups. The Super Admin makes accounts inside the app, and they work at once with no email code.
+3. Under **Authentication > URL Configuration**, set the Site URL to your web address and add `https://your-web-address/**` as a redirect URL. The Forgot password link needs this.
+4. Optional: set up your own SMTP server under **Authentication > Emails**. Only the Forgot password email uses it. Without it, the Super Admin sets new passwords under **Users**.
 5. From **Connect**, copy the **Session pooler** address. Render cannot reach the direct address without IPv6.
 
 ### 2. Render (API)
@@ -53,16 +53,19 @@ Database migrations run each time the API starts. On the free plan the API sleep
 
 Import the same repository, set **Root Directory** to `web`, and add `VITE_API_URL` (the Render address), `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 
-### 4. First Super Admin
+### 4. The Super Admin
 
-On your computer, point `server/.env` at the live project and run these once. Then put the local values back.
+Do this after Render has deployed, because that creates the tables. Copy `server/.env.example` to `server/.env.live` and fill in the live values. Git ignores that file. Then run:
 
 ```powershell
-npm run db:seed -w server
-$env:ADMIN_EMAIL='you@example.com'; $env:ADMIN_NAME='Your Name'; $env:ADMIN_PASSWORD='a long password'; npm run admin:create -w server
+npm run live:setup -w server
 ```
 
-Sign in, add coordinators under **Users**, then import students from a CSV file.
+It adds the component categories, asks for the Super Admin's email and a password, and keeps the password hidden while you type. Delete `server/.env.live` afterwards.
+
+The app has exactly one Super Admin, and the database refuses a second. To hand the role to someone else, set `$env:ADMIN_REPLACE='yes'` and run the same command with their details. The previous Super Admin becomes a coordinator.
+
+Sign in, add coordinators under **Users**, then import students from a CSV file. Give each person their email and password yourself.
 
 ### 5. Before the lab relies on it
 
@@ -82,7 +85,7 @@ Sign in, add coordinators under **Users**, then import students from a CSV file.
 | | Super Admin | Lab Coordinator | Student |
 |---|---|---|---|
 | Issue, return, record damage or loss | Yes | Yes | No |
-| Correct a count | Yes | Asks a Super Admin | No |
+| Correct a count | Yes | Asks the Super Admin | No |
 | Add components, packets, boxes | Yes | If allowed on their account | No |
 | Create and edit projects | Yes | Yes | No |
 | Add or import students, manage users, audit log | Yes | No | No |

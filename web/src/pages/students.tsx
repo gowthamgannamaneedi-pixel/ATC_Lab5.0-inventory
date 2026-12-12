@@ -88,7 +88,7 @@ export function Students() {
           <Choice className="w-full sm:w-52" label="Show" all="All active students" value={show} onChange={(v) => set({ show: v })} options={[['holding', 'Holding components'], ['inactive', 'Inactive']]} />
         </div>
         <DataTable<Student> query={q} onRow={(s) => navigate(`/students/${s.id}`)}
-          empty={get('search') || show ? <Empty icon={GraduationCap} title="No students match" /> : <Empty icon={GraduationCap} title="No students yet">{admin ? 'Add them one at a time or import a CSV file.' : 'A Super Admin can add them.'}</Empty>}
+          empty={get('search') || show ? <Empty icon={GraduationCap} title="No students match" /> : <Empty icon={GraduationCap} title="No students yet">{admin ? 'Add them one at a time or import a CSV file.' : 'The Super Admin can add them.'}</Empty>}
           cols={[
             { header: 'Student', cell: (s) => <NameLink to={`/students/${s.id}`}>{s.name}</NameLink> },
             { header: 'NIAT ID', cell: (s) => <Code>{s.niatId}</Code> },

@@ -59,12 +59,13 @@ account.get('/users', requireAdmin, async (req, res) => {
   res.json({ items, total });
 });
 
+/** There is one Super Admin, set with scripts/create-admin.ts, so the API never grants that role. */
 const password = z.string().min(10, 'Use at least 10 characters').max(72);
 
 account.post('/users', requireAdmin, async (req, res) => {
   const b = z.discriminatedUnion('role', [
     z.object({
-      role: z.enum(['SUPER_ADMIN', 'LAB_COORDINATOR']), email: z.string().trim().toLowerCase().pipe(z.email()),
+      role: z.literal('LAB_COORDINATOR'), email: z.string().trim().toLowerCase().pipe(z.email()),
       fullName: z.string().trim().min(2).max(120), canAddInventory: z.boolean().default(false), password,
     }),
     z.object({ role: z.literal('STUDENT'), studentId: z.uuid(), password }),
@@ -79,6 +80,7 @@ account.post('/users', requireAdmin, async (req, res) => {
   } else profile = { email: b.email, fullName: b.fullName, role: b.role, canAddInventory: b.canAddInventory, studentId: null };
   if (await prisma.user.count({ where: { email: profile.email } })) throw conflict('That email address is already in use');
 
+  // email_confirm: the Super Admin vouches for the address, so no code or link is emailed and the login works at once.
   const { data, error } = await supabaseAdmin.auth.admin.createUser({ email: profile.email, password: b.password, email_confirm: true });
   if (error) {
     if (error.status && error.status < 500) throw new AppError(error.status === 422 ? 409 : 400, 'AUTH_PROVIDER', error.message);
@@ -101,17 +103,15 @@ account.post('/users', requireAdmin, async (req, res) => {
 
 account.patch('/users/:id', requireAdmin, async (req, res) => {
   const { id } = idParam.parse(req.params);
-  const b = z.object({
-    fullName: z.string().trim().min(2).max(120).optional(), role: z.enum(['SUPER_ADMIN', 'LAB_COORDINATOR']).optional(),
+  const b = z.strictObject({
+    fullName: z.string().trim().min(2).max(120).optional(),
     canAddInventory: z.boolean().optional(), isActive: z.boolean().optional(),
   }).parse(req.body);
-  // Nobody can demote or lock out themselves, so one working Super Admin always remains.
-  if (id === req.user!.id && (b.isActive === false || (b.role && b.role !== 'SUPER_ADMIN'))) throw forbidden('You cannot remove your own admin access');
+  if (id === req.user!.id && b.isActive === false) throw forbidden('You cannot remove your own access');
   const before = await prisma.user.findUnique({ where: { id } });
   if (!before) throw notFound('User');
-  if (b.role && before.role === 'STUDENT') throw badRequest('A student login cannot become a staff account');
   const u = await prisma.user.update({ where: { id }, data: b, select: publicUser });
-  await audit(prisma, actorOf(req), 'user.update', 'user', id, { before: { role: before.role, isActive: before.isActive, canAddInventory: before.canAddInventory }, after: b });
+  await audit(prisma, actorOf(req), 'user.update', 'user', id, { before: { isActive: before.isActive, canAddInventory: before.canAddInventory }, after: b });
   res.json(u);
 });
 
@@ -119,7 +119,7 @@ account.post('/users/:id/password', requireAdmin, async (req, res) => {
   const { id } = idParam.parse(req.params);
   const b = z.object({ password }).parse(req.body);
   if (!(await prisma.user.count({ where: { id } }))) throw notFound('User');
-  const { error } = await supabaseAdmin.auth.admin.updateUserById(id, { password: b.password });
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(id, { password: b.password, email_confirm: true });
   if (error) throw new AppError(502, 'AUTH_PROVIDER', error.message);
   await audit(prisma, actorOf(req), 'user.password_reset', 'user', id);
   res.status(204).end();

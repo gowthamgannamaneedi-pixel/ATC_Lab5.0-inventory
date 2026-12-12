@@ -70,7 +70,7 @@ export function ForgotPassword() {
   };
   return (
     <Shell title="Reset your password">
-      {sent ? <p className="mb-4 text-sm">If that address has an account, a reset link is on its way. You can also ask a Super Admin to set a new password for you.</p> : (
+      {sent ? <p className="mb-4 text-sm">If that address has an account, a reset link is on its way. If nothing arrives, ask the Super Admin to set a new password for you.</p> : (
         <form onSubmit={submit} className="mb-4 space-y-4">
           <TextField label="Email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
           {error && <Problem>{error}</Problem>}

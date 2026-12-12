@@ -34,7 +34,7 @@ function ChangeDialog({ packet: p, kind, onClose }: { packet: PacketDetail; kind
   const base = { reason, expectedVersion: p.version };
 
   const text: Record<Change, { title: string; about?: string; submit: string; max?: number; label?: string }> = {
-    correct: { title: 'Update quantity', submit: admin ? 'Update quantity' : 'Request update', label: `Counted in the packet now (${unit})`, about: `The record says ${num(p.availableQty)} ${unit} are in the packet.${admin ? '' : ' A Super Admin approves the change before it counts.'}` },
+    correct: { title: 'Update quantity', submit: admin ? 'Update quantity' : 'Request update', label: `Counted in the packet now (${unit})`, about: `The record says ${num(p.availableQty)} ${unit} are in the packet.${admin ? '' : ' The Super Admin approves the change before it counts.'}` },
     damage: { title: 'Mark damaged', submit: 'Mark damaged', max: p.availableQty, label: `Damaged (${unit})`, about: 'For stock that is in the lab. If a student has it, record a return instead.' },
     loss: { title: 'Mark lost', submit: 'Mark lost', max: p.availableQty, label: `Missing (${unit})`, about: 'For stock that should be in the lab. If a student has it, record a return instead.' },
     consume: { title: 'Use in the lab', submit: 'Record use', max: p.availableQty, label: `Used (${unit})`, about: 'For components used up by the lab itself, not by a student project.' },
@@ -56,7 +56,7 @@ function ChangeDialog({ packet: p, kind, onClose }: { packet: PacketDetail; kind
   };
   const needsApproval = !admin && ['correct', 'repaired', 'recovered'].includes(kind);
   const save = useAction(post, {
-    success: needsApproval ? 'Sent to a Super Admin for approval' : kind === 'delete' ? `${p.code} deleted` : 'Saved',
+    success: needsApproval ? 'Sent to the Super Admin for approval' : kind === 'delete' ? `${p.code} deleted` : 'Saved',
     onSuccess: () => (kind === 'delete' ? navigate('/packets', { replace: true }) : onClose()),
   });
   const badQty = !!t.label && (!Number.isInteger(n) || qty === '' || (kind === 'correct' ? n < 0 || delta === 0 : n < 1 || n > t.max!));
