@@ -42,28 +42,26 @@ Push this folder to a Git repository, then choose **New > Blueprint** in Render.
 |---|---|
 | `DATABASE_URL` | Session pooler address, ending in `?uselibpqcompat=true&sslmode=require` |
 | `DIRECT_URL` | The same address, ending in `?sslmode=require` |
-| `SUPABASE_URL` | `https://your-project.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret key from Supabase. Keep it on the server only |
-| `APP_URL` | Your web address |
-| `CORS_ORIGINS` | Your web address |
+
+The Supabase address and the web address are already in `render.yaml` (`SUPABASE_URL`, `APP_URL`, `CORS_ORIGINS`). Change them there if yours differ.
 
 Database migrations run each time the API starts. On the free plan the API sleeps when idle, so the first request after a break is slow.
 
 ### 3. Vercel (web app)
 
-Import the same repository, set **Root Directory** to `web`, and add `VITE_API_URL` (the Render address), `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+Import the same repository, set **Root Directory** to `web`, and add `VITE_API_URL` (the Render address) and `VITE_SUPABASE_ANON_KEY` (the publishable key).
+
+Some networks in India do not resolve `supabase.co`. The web app therefore sends sign-in to its own address, and `web/vercel.json` forwards it to Supabase. If you change Supabase project, update the address there and in `render.yaml`.
 
 ### 4. The Super Admin
 
-Do this after Render has deployed, because that creates the tables. Copy `server/.env.example` to `server/.env.live` and fill in the live values. Git ignores that file. Then run:
+Do this after Render has deployed, because that creates the tables.
 
-```powershell
-npm run live:setup -w server
-```
+1. In Supabase, open **Authentication > Users > Add user > Create new user**. Enter the email and a password of at least 10 characters, and tick **Auto Confirm User**.
+2. Open the **SQL Editor**, paste [`server/setup/first-admin.sql`](server/setup/first-admin.sql), put in the same email and a name, and run it. It also adds the component categories.
 
-It adds the component categories, asks for the Super Admin's email and a password, and keeps the password hidden while you type. Delete `server/.env.live` afterwards.
-
-The app has exactly one Super Admin, and the database refuses a second. To hand the role to someone else, set `$env:ADMIN_REPLACE='yes'` and run the same command with their details. The previous Super Admin becomes a coordinator.
+The app has exactly one Super Admin, and the database refuses a second. To hand the role to someone else, fill in `server/.env.live` from `server/.env.example`, set `$env:ADMIN_REPLACE='yes'` and run `npm run live:setup -w server`. The previous Super Admin becomes a coordinator. Delete `server/.env.live` afterwards.
 
 Sign in, add coordinators under **Users**, then import students from a CSV file. Give each person their email and password yourself.
 
