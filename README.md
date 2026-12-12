@@ -40,8 +40,7 @@ Push this folder to a Git repository, then choose **New > Blueprint** in Render.
 
 | Variable | Value |
 |---|---|
-| `DATABASE_URL` | Session pooler address, ending in `?uselibpqcompat=true&sslmode=require` |
-| `DIRECT_URL` | The same address, ending in `?sslmode=require` |
+| `DATABASE_URL` | The Session pooler address, with your database password in place of `[YOUR-PASSWORD]` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret key from Supabase. Keep it on the server only |
 
 The Supabase address and the web address are already in `render.yaml` (`SUPABASE_URL`, `APP_URL`, `CORS_ORIGINS`). Change them there if yours differ.

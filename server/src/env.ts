@@ -1,10 +1,14 @@
 import 'dotenv/config';
 import { z } from 'zod';
+import { databaseUrl } from './lib/database-url.js';
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(4000),
-  DATABASE_URL: z.string().min(1),
+  DATABASE_URL: z.string().min(1)
+    .refine((u) => /^postgres(ql)?:\/\//.test(u.trim()), 'This must be the database address that starts with postgresql://, not the project URL')
+    .refine((u) => !u.includes('[YOUR-PASSWORD]'), 'Replace [YOUR-PASSWORD] with the database password')
+    .transform((u) => databaseUrl(u, 'app')),
   SUPABASE_URL: z.url().transform((u) => u.replace(/\/$/, '')),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   /** Only for projects still on the legacy shared HS256 secret. Leave empty to verify through JWKS. */
