@@ -97,3 +97,7 @@ The animation lives in `web/src/iot.css` and `web/src/components/iot.tsx`. It tu
 ## Known dependency advisories
 
 `npm audit` reports issues inside `exceljs`, the Prisma command line and the Workbox build tools that have no compatible fix yet. The app only writes Excel files and never opens uploaded ones. Check again when you update packages.
+
+## Keeping the free server awake
+
+`server/scripts/keep-awake.sql` sets a timer in Supabase that opens the server's `/health` page every 5 minutes, from 4:30 am to 12:30 am India time. Render shares 750 free hours a month between all services in the account and suspends them all when the hours run out, so the server rests at night. Do not make it 24 hours unless this is the only service.

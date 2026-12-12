@@ -3,7 +3,7 @@ services:
     name: lab5-api
     runtime: node
     region: singapore
-    plan: free # Sleeps when idle, so the first request after a break is slow. "starter" stays awake.
+    plan: free # Sleeps after 15 idle minutes. server/scripts/keep-awake.sql keeps it up during the day.
     buildCommand: npm ci --include=dev && npm run build -w server
     startCommand: npm run db:deploy -w server && npm start -w server
     healthCheckPath: /health
