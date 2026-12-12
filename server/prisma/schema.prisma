@@ -108,9 +108,9 @@ model Student {
   id         String   @id @default(uuid()) @db.Uuid
   niatId     String   @unique @map("niat_id")
   name       String
-  email      String   @unique
+  email      String?  @unique
   phone      String?
-  department String
+  department String?
   year       Int
   isActive   Boolean  @default(true) @map("is_active")
   userId     String?  @unique @map("user_id") @db.Uuid

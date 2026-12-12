@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Scanner } from '@/components/scanner';
-import { LoadError, PageHeader, PageSkeleton } from '@/components/shared';
+import { LoadError, PageHeader, Waiting } from '@/components/shared';
 import { api } from '@/lib/api';
 
 export function Scan() {
@@ -19,5 +19,5 @@ export function OpenToken() {
   const { token } = useParams();
   const q = useQuery({ queryKey: ['lookup', token], queryFn: () => api.get<{ id: string }>('/packets/lookup', { code: token }), retry: false });
   if (q.data) return <Navigate to={`/packets/${q.data.id}`} replace />;
-  return q.error ? <LoadError error={q.error} retry={() => void q.refetch()} /> : <PageSkeleton />;
+  return q.error ? <LoadError error={q.error} retry={() => void q.refetch()} /> : <Waiting />;
 }

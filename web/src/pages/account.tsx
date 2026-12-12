@@ -1,9 +1,8 @@
 import { Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { InstallApp } from '@/components/pwa';
-import { Empty, Facts, PageHeader, Pager, Panel } from '@/components/shared';
+import { Empty, Facts, PageHeader, Pager, Panel, Waiting } from '@/components/shared';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { LoadError } from '@/components/shared';
 import { api } from '@/lib/api';
 import { useMe } from '@/lib/auth';
@@ -22,7 +21,7 @@ export function Notifications() {
     <>
       <PageHeader title="Notifications"><Button variant="outline" className="bg-card" disabled={read.isPending} onClick={() => read.mutate(undefined)}>Mark all as read</Button></PageHeader>
       <Panel>
-        {q.error && !q.data ? <LoadError error={q.error} retry={() => void q.refetch()} /> : !q.data ? <div className="space-y-3 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12" />)}</div>
+        {q.error && !q.data ? <LoadError error={q.error} retry={() => void q.refetch()} /> : !q.data ? <Waiting />
           : !q.data.items.length ? <Empty icon={Bell} title="No notifications yet" /> : (
             <ul className="divide-y">
               {q.data.items.map((n) => (

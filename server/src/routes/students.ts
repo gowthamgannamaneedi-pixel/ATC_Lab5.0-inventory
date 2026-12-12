@@ -16,19 +16,21 @@ students.use(requireStaff);
 const studentBody = z.object({
   niatId: z.string().trim().toUpperCase().min(3, 'NIAT ID is required').max(30),
   name: z.string().trim().min(2, 'Name is required').max(120),
-  email: z.string().trim().toLowerCase().pipe(z.email('Enter a valid email')),
+  // Only needed for a login.
+  email: z.string().trim().toLowerCase().refine((v) => !v || z.email().safeParse(v).success, 'Enter a valid email').nullish().transform((v) => v || null),
   phone: optionalText(20),
-  department: z.string().trim().min(2, 'Department is required').max(80),
-  year: z.coerce.number('Year must be a number').int().min(1, 'Year must be 1 to 6').max(6, 'Year must be 1 to 6'),
+  department: optionalText(80),
+  year: z.coerce.number('Year must be a number').int().min(1, 'Year must be 1 to 4').max(4, 'Year must be 1 to 4'),
 });
 
 students.get('/', async (req, res) => {
   const q = pageQuery.extend({
-    active: z.enum(['true', 'false', 'all']).default('true'), holding: z.enum(['true']).optional(), projectId: z.uuid().optional(),
+    active: z.enum(['true', 'false', 'all']).default('true'), holding: z.enum(['true']).optional(), year: z.coerce.number().int().min(1).max(4).optional(), projectId: z.uuid().optional(),
   }).parse(req.query);
   const contains = { contains: q.search, mode: 'insensitive' as const };
   const where: Prisma.StudentWhereInput = {
     ...(q.active !== 'all' && { isActive: q.active === 'true' }),
+    ...(q.year && { year: q.year }),
     ...(q.holding && { issues: { some: { outstandingQty: { gt: 0 } } } }),
     ...(q.projectId && { memberships: { some: { projectId: q.projectId, leftAt: null } } }),
     ...(q.search && { OR: [{ niatId: contains }, { name: contains }, { email: contains }] }),
@@ -106,12 +108,12 @@ students.post('/import', requireAdmin, csvUpload.single('file'), async (req, res
   }
   if (!records.length) throw badRequest('The file has no student rows');
   if (records.length > 5000) throw badRequest('Import at most 5000 students at a time');
-  const missing = ['niatId', 'name', 'email', 'department', 'year'].filter((k) => !(k in records[0]!));
+  const missing = ['niatId', 'name', 'year'].filter((k) => !(k in records[0]!));
   if (missing.length) throw badRequest(`Missing columns: ${missing.map((m) => (m === 'niatId' ? 'niat_id' : m)).join(', ')}`);
 
   const existing = await prisma.student.findMany({ select: { niatId: true, email: true } });
   const ids = new Set(existing.map((s) => s.niatId));
-  const emails = new Set(existing.map((s) => s.email.toLowerCase()));
+  const emails = new Set(existing.flatMap((s) => s.email?.toLowerCase() ?? []));
   const valid: z.infer<typeof studentBody>[] = [];
   const errors: { row: number; niatId: string; message: string }[] = [];
   let skipped = 0;
@@ -120,9 +122,9 @@ students.post('/import', requireAdmin, csvUpload.single('file'), async (req, res
     const p = studentBody.safeParse(r);
     if (!p.success) return void errors.push({ row, niatId: r.niatId ?? '', message: p.error.issues[0]!.message });
     if (ids.has(p.data.niatId)) return void skipped++;
-    if (emails.has(p.data.email)) return void errors.push({ row, niatId: p.data.niatId, message: 'Email is used by another student' });
+    if (p.data.email && emails.has(p.data.email)) return void errors.push({ row, niatId: p.data.niatId, message: 'Email is used by another student' });
     ids.add(p.data.niatId);
-    emails.add(p.data.email);
+    if (p.data.email) emails.add(p.data.email);
     valid.push(p.data);
   });
   if (commit && valid.length) {

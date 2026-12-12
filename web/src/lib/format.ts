@@ -31,3 +31,5 @@ export const txnType: Record<TxnType, [string, Tone]> = {
 export const roleName: Record<Role, string> = { SUPER_ADMIN: 'Super Admin', LAB_COORDINATOR: 'Lab Coordinator', STUDENT: 'Student' };
 export const issueStatus = (i: { outstandingQty: number; overdue?: boolean; status: string }): StatusValue =>
   i.outstandingQty === 0 ? ['Closed', 'good'] : i.overdue ? ['Overdue', 'bad', true] : i.status === 'PARTIALLY_RETURNED' ? ['Partly returned', 'warn'] : ['Outstanding', 'info', true];
+
+export const yearName = (y: number | string) => ['', '1st', '2nd', '3rd', '4th'][Number(y)] + ' year';

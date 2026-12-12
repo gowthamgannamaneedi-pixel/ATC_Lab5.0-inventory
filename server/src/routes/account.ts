@@ -76,6 +76,7 @@ account.post('/users', requireAdmin, async (req, res) => {
     const s = await prisma.student.findUnique({ where: { id: b.studentId } });
     if (!s) throw notFound('Student');
     if (s.userId) throw conflict('This student already has a login');
+    if (!s.email) throw badRequest('Add an email address for this student first. They sign in with it.');
     profile = { email: s.email, fullName: s.name, role: b.role, canAddInventory: false, studentId: s.id };
   } else profile = { email: b.email, fullName: b.fullName, role: b.role, canAddInventory: b.canAddInventory, studentId: null };
   if (await prisma.user.count({ where: { email: profile.email } })) throw conflict('That email address is already in use');

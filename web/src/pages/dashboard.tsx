@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { CircleCheck, FolderPlus, History, PackageMinus, PackagePlus, Plus, ScanLine, type LucideIcon } from 'lucide-react';
+import { CircleCheck, FolderPlus, History, Package, PackageMinus, PackagePlus, Plus, ScanLine, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { HBars, MonthBars, StockBars, StockPosition } from '@/components/charts';
@@ -51,7 +51,9 @@ export function Dashboard() {
               </div>
             )}
             {charts.byComponent.length > 0 && <LabNetwork nodes={charts.byComponent} />}
-            <section>
+            {f.packets === 0 ? (
+              <Panel><Empty icon={Package} title="No stock registered yet" action={me.canAddInventory && <Button asChild><Link to="/packets?new=1"><Plus />Register packet</Link></Button>}>Register your first packet and this page fills with live figures.</Empty></Panel>
+            ) : <><section>
               <h2 className="mb-3 text-sm font-medium">{num(f.totalComponents)} individual components in the register</h2>
               <StockPosition parts={[
                 { label: 'Available', value: f.available }, { label: 'With students', value: f.withStudents }, { label: 'Consumed', value: f.consumed },
@@ -95,6 +97,7 @@ export function Dashboard() {
               <Panel title="Most issued components"><HBars data={charts.usage.map((u) => ({ name: u.name, value: u.issued }))} label="Issued" empty="Nothing has been issued yet" /></Panel>
               <Panel title="Components consumed, by project"><HBars data={charts.byProject.map((p) => ({ name: p.name, value: p.consumed }))} label="Consumed" empty="No project has consumed components yet" /></Panel>
             </div>
+            </>}
           </div>
         )}
       </Loaded>

@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { TriangleAlert, WifiOff } from 'lucide-react';
 import { Intro, shouldPlayIntro } from '@/components/intro';
 import { Layout } from '@/components/layout';
-import { Empty, PageSkeleton } from '@/components/shared';
+import { Empty, Waiting } from '@/components/shared';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useOnline } from '@/lib/hooks';
@@ -71,7 +71,7 @@ function Screens() {
         <Empty icon={WifiOff} title="You are offline">Stock figures are not kept on this device, because they could be out of date. The lab opens by itself once you are connected.</Empty>
       </main>
     );
-  if (loading) return <main className="mx-auto max-w-6xl p-6"><PageSkeleton /></main>;
+  if (loading) return <main className="grid min-h-dvh place-items-center"><Waiting /></main>;
   if (!session)
     return (
       <Routes>
@@ -94,7 +94,7 @@ function Screens() {
   return (
     <Layout>
       <Boundary key={location.pathname}>
-        <Suspense fallback={<PageSkeleton />}>
+        <Suspense fallback={<Waiting />}>
           <Routes>
             <Route path="/login" element={<Navigate to={from ?? '/'} replace />} />
             <Route path="/notifications" element={<Notifications />} />

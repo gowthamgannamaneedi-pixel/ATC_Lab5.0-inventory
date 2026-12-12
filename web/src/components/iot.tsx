@@ -170,3 +170,27 @@ export function Handover({ to }: { to: string }) {
     </div>
   );
 }
+
+// --- The OLED robot ---------------------------------------------------------
+export type Mood = 'idle' | 'look' | 'shy' | 'peek' | 'happy' | 'sad';
+export function FaceLines({ mood }: { mood: Mood }) {
+  return (
+    <g className={cn('face', `face-${mood}`)} fill="#8fe8ff" stroke="#8fe8ff" strokeLinecap="round" strokeLinejoin="round">
+      <g className="face-eyes" stroke="none">
+        <rect className="face-eye" x="588" y="410" width="22" height="32" rx="8" /><rect className="face-eye face-eye-r" x="646" y="410" width="22" height="32" rx="8" />
+      </g>
+      <g className="face-x" fill="none" strokeWidth="6"><path d="M590 416l18 18M608 416l-18 18M648 416l18 18M666 416l-18 18" /></g>
+      <path className="face-flat" d="M618 462h20" fill="none" strokeWidth="5" /><path className="face-smile" d="M606 454Q628 478 650 454" fill="none" strokeWidth="5" /><path className="face-frown" d="M608 468Q628 450 648 468" fill="none" strokeWidth="5" />
+    </g>
+  );
+}
+/** The lab's little screen, for empty pages and waiting. */
+export function Robot({ mood, className }: { mood: Mood; className?: string }) {
+  return (
+    <svg viewBox="546 346 164 154" aria-hidden className={cn('w-28', className)}>
+      <path d="M628 368v-14" stroke="#c9a06c" strokeWidth="4" /><circle className="iot-blink" cx="628" cy="351" r="5" fill="#f7b955" />
+      <rect x="552" y="366" width="152" height="130" rx="8" fill="#1b2b52" /><rect x="562" y="376" width="132" height="110" rx="4" fill="#05070c" />
+      <FaceLines mood={mood} />
+    </svg>
+  );
+}

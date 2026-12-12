@@ -8,11 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { api, saveBlob } from '@/lib/api';
 import { useMe } from '@/lib/auth';
-import { num, projectStatus } from '@/lib/format';
+import { num, projectStatus, yearName } from '@/lib/format';
 import { useAction, useList, useListParams } from '@/lib/hooks';
 import type { Issue, Student, StudentProfile } from '@/lib/types';
 
-const YEARS = ['1', '2', '3', '4', '5', '6'].map((y) => [y, `Year ${y}`] as const);
+const YEARS = ['1', '2', '3', '4'].map((y) => [y, yearName(y)] as const);
 
 function StudentDialog({ student: s, onClose }: { student?: StudentProfile; onClose: (id?: string) => void }) {
   const [f, setF] = useState({ niatId: s?.niatId ?? '', name: s?.name ?? '', email: s?.email ?? '', phone: s?.phone ?? '', department: s?.department ?? '', year: String(s?.year ?? 1) });
@@ -24,10 +24,10 @@ function StudentDialog({ student: s, onClose }: { student?: StudentProfile; onCl
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Name" required minLength={2} {...on('name')} />
         <TextField label="NIAT ID" required minLength={3} className="[&_input]:font-mono [&_input]:uppercase" {...on('niatId')} />
-        <TextField label="Email" type="email" required disabled={s?.hasLogin} hint={s?.hasLogin ? 'Used to sign in, so it cannot change here' : undefined} {...on('email')} />
-        <TextField label="Contact number (optional)" type="tel" maxLength={20} {...on('phone')} />
-        <TextField label="Department" required minLength={2} {...on('department')} />
         <Field label="Year">{(id) => <Choice id={id} value={f.year} onChange={(v) => setF({ ...f, year: v })} options={YEARS} />}</Field>
+        <TextField label="Department (optional)" maxLength={80} {...on('department')} />
+        <TextField label="Email (optional)" type="email" required={s?.hasLogin} disabled={s?.hasLogin} hint={s?.hasLogin ? 'Used to sign in, so it cannot change here' : 'Only needed for a login'} {...on('email')} />
+        <TextField label="Contact number (optional)" type="tel" maxLength={20} {...on('phone')} />
       </div>
       {s && <label className="flex items-center gap-3 text-sm"><Switch checked={isActive} onCheckedChange={setActive} />Active. Inactive students keep their history but cannot be issued components.</label>}
     </FormDialog>
@@ -46,10 +46,10 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
   };
   const check = useAction((f: File) => send(f, false), { onSuccess: setPreview });
   const commit = useAction(() => send(file!, true), { success: (r) => `${r.valid} students imported`, onSuccess: onClose });
-  const template = () => saveBlob(new Blob(['niat_id,name,email,phone,department,year\r\n'], { type: 'text/csv' }), 'students-template.csv');
+  const template = () => saveBlob(new Blob(['niat_id,name,year\r\n'], { type: 'text/csv' }), 'students-template.csv');
   return (
     <FormDialog open onOpenChange={onClose} title="Import students" submit={preview?.valid ? `Import ${preview.valid}` : 'Import'} busy={commit.isPending || check.isPending} disabled={!preview?.valid} onSubmit={() => commit.mutate()}
-      description="Choose a CSV file with the columns niat_id, name, email, phone, department and year. Nothing is saved until you press Import.">
+      description="Choose a CSV file with the columns niat_id, name and year (1 to 4). Email, phone and department are optional. Nothing is saved until you press Import.">
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" asChild><label className="cursor-pointer"><FileUp />{file ? 'Choose another file' : 'Choose file'}
           <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPreview(null); check.mutate(f); } e.target.value = ''; }} /></label></Button>
@@ -76,7 +76,8 @@ export function Students() {
   const { get, set, page } = useListParams();
   const [importing, setImporting] = useState(false);
   const show = get('show');
-  const q = useList<Student>('/students', { search: get('search'), page, active: show === 'inactive' ? 'false' : 'true', holding: show === 'holding' || undefined });
+  const year = get('year');
+  const q = useList<Student>('/students', { search: get('search'), page, active: show === 'inactive' ? 'false' : 'true', holding: show === 'holding' || undefined, year });
   return (
     <>
       <PageHeader title="Students">
@@ -84,17 +85,16 @@ export function Students() {
       </PageHeader>
       <Panel>
         <div className="flex flex-wrap gap-2 border-b p-3">
-          <SearchBox placeholder="NIAT ID, name or email" />
+          <SearchBox placeholder="Name or NIAT ID" />
+          <Choice className="w-full sm:w-40" label="Year" all="All years" value={year} onChange={(v) => set({ year: v })} options={YEARS} />
           <Choice className="w-full sm:w-52" label="Show" all="All active students" value={show} onChange={(v) => set({ show: v })} options={[['holding', 'Holding components'], ['inactive', 'Inactive']]} />
         </div>
         <DataTable<Student> query={q} onRow={(s) => navigate(`/students/${s.id}`)}
-          empty={get('search') || show ? <Empty icon={GraduationCap} title="No students match" /> : <Empty icon={GraduationCap} title="No students yet">{admin ? 'Add them one at a time or import a CSV file.' : 'The Super Admin can add them.'}</Empty>}
+          empty={get('search') || show || year ? <Empty icon={GraduationCap} title="No students match" /> : <Empty icon={GraduationCap} title="No students yet">{admin ? 'Add them one at a time or import a CSV file.' : 'The Super Admin can add them.'}</Empty>}
           cols={[
             { header: 'Student', cell: (s) => <NameLink to={`/students/${s.id}`}>{s.name}</NameLink> },
             { header: 'NIAT ID', cell: (s) => <Code>{s.niatId}</Code> },
-            { header: 'Department', cell: (s) => s.department },
-            { header: 'Year', cell: (s) => s.year },
-            { header: 'Email', cell: (s) => s.email, desktopOnly: true },
+            { header: 'Year', cell: (s) => yearName(s.year) },
             { header: 'Pending', right: true, cell: (s) => (s.holding ? <span className="font-semibold">{num(s.holding)}</span> : '0') },
           ]} />
         <Pager total={q.data?.total} />
@@ -109,8 +109,8 @@ function LoginDialog({ student, onClose }: { student: StudentProfile; onClose: (
   const [password, setPassword] = useState('');
   const save = useAction(() => api.post('/users', { role: 'STUDENT', studentId: student.id, password }), { success: 'Login created', onSuccess: onClose });
   return (
-    <FormDialog open onOpenChange={onClose} title={`Create a login for ${student.name}`} submit="Create login" busy={save.isPending} disabled={password.length < 10} onSubmit={() => save.mutate()}
-      description={<>They sign in with {student.email} and can see only their own projects and components. They can change this password after signing in.</>}>
+    <FormDialog open onOpenChange={onClose} title={`Create a login for ${student.name}`} submit="Create login" busy={save.isPending} disabled={!student.email || password.length < 10} onSubmit={() => save.mutate()}
+      description={student.email ? <>They sign in with {student.email} and can see only their own projects and components. They can change this password after signing in.</> : 'Add an email address for this student first, with Edit. They sign in with it.'}>
       <TextField label="Temporary password" type="text" autoComplete="off" required minLength={10} hint="At least 10 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
     </FormDialog>
   );
@@ -142,7 +142,7 @@ export function ProfileBody({ s, staff, onReturn }: { s: StudentProfile; staff: 
           ) : <Empty icon={FolderKanban} title="Not on a project yet" />}
         </Panel>
         <Panel title="Profile">
-          <Facts items={[['NIAT ID', <Code>{s.niatId}</Code>], ['Email', s.email], ['Contact', s.phone], ['Department', s.department], ['Year', s.year], ...(staff ? [['Login', s.hasLogin ? 'Created' : 'None'] as [string, string]] : [])]} />
+          <Facts items={[['NIAT ID', <Code>{s.niatId}</Code>], ['Email', s.email], ['Contact', s.phone], ['Department', s.department], ['Year', yearName(s.year)], ...(staff ? [['Login', s.hasLogin ? 'Created' : 'None'] as [string, string]] : [])]} />
         </Panel>
       </div>
       <Panel title="Previous issues"><IssuesTable rows={closed} hide={['student']} empty={<Empty icon={PackageMinus} title="No previous issues" />} /></Panel>

@@ -1,9 +1,7 @@
 import { useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Emblem } from './emblem';
-import { Circuit } from './iot';
-
-type Mood = 'idle' | 'look' | 'shy' | 'peek' | 'happy' | 'sad';
+import { Circuit, FaceLines, type Mood } from './iot';
 
 /** Lab parts wired to the logo. They wake up as the form is filled in. */
 function Bench({ mood }: { mood: Mood }) {
@@ -45,13 +43,7 @@ function Bench({ mood }: { mood: Mood }) {
         <rect x="552" y="368" width="152" height="126" rx="6" fill="#1b2b52" />
         <g fill="#c9a06c">{[604, 620, 636, 652].map((x) => <circle key={x} cx={x} cy="378" r="4" />)}</g>
         <rect x="562" y="390" width="132" height="94" rx="3" fill="#05070c" />
-        <g className={cn('face', `face-${mood}`)} fill="#8fe8ff" stroke="#8fe8ff" strokeLinecap="round" strokeLinejoin="round">
-          <g className="face-eyes" stroke="none">
-            <rect className="face-eye" x="588" y="410" width="22" height="32" rx="8" /><rect className="face-eye face-eye-r" x="646" y="410" width="22" height="32" rx="8" />
-          </g>
-          <g className="face-x" fill="none" strokeWidth="6"><path d="M590 416l18 18M608 416l-18 18M648 416l18 18M666 416l-18 18" /></g>
-          <path className="face-flat" d="M618 462h20" fill="none" strokeWidth="5" /><path className="face-smile" d="M606 454Q628 478 650 454" fill="none" strokeWidth="5" /><path className="face-frown" d="M608 468Q628 450 648 468" fill="none" strokeWidth="5" />
-        </g>
+        <FaceLines mood={mood} />
       </g>
     </svg>
   );

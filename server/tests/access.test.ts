@@ -69,6 +69,14 @@ describe('students and projects', () => {
     expect((await run(true)).body.valid).toBe(1);
     expect((await run(true)).body).toMatchObject({ valid: 0, skipped: 2 });
   });
+  it('needs only a name, NIAT ID and a year from 1 to 4', async () => {
+    const csv = 'niat_id,name,year\nN910,First,1\nN911,Second,2\nN912,Fifth,5\n';
+    const r = await upload(csv, true).set('Authorization', `Bearer ${await token(admin.id)}`).attach('file', Buffer.from(csv), 's.csv');
+    expect(r.body).toMatchObject({ valid: 2, errors: [{ row: 4, message: 'Year must be 1 to 4' }] });
+    const list = (await coord.get('/students?year=2&search=N91')).body;
+    expect(list.items).toMatchObject([{ niatId: 'N911', email: null, department: null, year: 2 }]);
+    expect((await admin.post('/users', { role: 'STUDENT', studentId: list.items[0].id, password: 'long-enough-1' })).status).toBe(400);
+  });
   it('will not drop a member or deactivate a student who still holds components', async () => {
     const { packetId } = await makePacket(admin);
     const [a, b] = [await makeStudent(admin), await makeStudent(admin)];

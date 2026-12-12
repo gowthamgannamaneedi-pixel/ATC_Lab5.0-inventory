@@ -10,14 +10,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api, fileUrl, type Params } from '@/lib/api';
 import type { StatusValue, Tone } from '@/lib/format';
 import { useDebounced, useListParams } from '@/lib/hooks';
 import type { Page } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { CountUp } from './iot';
+import { quipFor } from '@/lib/quips';
+import { CountUp, Robot } from './iot';
 
 export function PageHeader({ title, description, back, children }: { title: ReactNode; description?: ReactNode; back?: string; children?: ReactNode }) {
   const navigate = useNavigate();
@@ -54,10 +54,12 @@ export function Code({ children, className }: { children: ReactNode; className?:
 }
 
 export function Empty({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
+  const quip = quipFor(title);
   return (
-    <div className="flex flex-col items-center px-6 py-12 text-center">
-      <span className="empty-ping relative mb-4 grid size-10 place-items-center rounded-full"><Icon className="size-6 text-muted-foreground" aria-hidden /></span>
-      <p className="font-medium">{title}</p>
+    <div className="flex flex-col items-center px-6 py-9 text-center">
+      {quip ? <Robot mood={quip[1]} className="mb-4" /> : <span className="empty-ping relative mb-4 grid size-10 place-items-center rounded-full"><Icon className="size-6 text-muted-foreground" aria-hidden /></span>}
+      {quip && <p className="max-w-xs text-lg leading-snug font-semibold text-balance">{quip[0]}</p>}
+      <p className={quip ? 'mt-1.5 text-sm' : 'font-medium'}>{title}</p>
       {children && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{children}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -68,12 +70,23 @@ export function LoadError({ error, retry }: { error: Error; retry: () => void })
   return <Empty icon={TriangleAlert} title="This could not be loaded" action={<Button variant="outline" onClick={retry}>Try again</Button>}>{error.message}</Empty>;
 }
 
-export function PageSkeleton() {
+/** Nothing for a quick load, then the robot, then an honest note when the sleeping server has to start. */
+export function Waiting({ className }: { className?: string }) {
+  const [stage, setStage] = useState(0);
+  useEffect(() => {
+    const t = [300, 4000].map((ms, i) => setTimeout(() => setStage(i + 1), ms));
+    return () => t.forEach(clearTimeout);
+  }, []);
   return (
-    <div className="space-y-4" role="status" aria-label="Loading">
-      <Skeleton className="h-8 w-56" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}</div>
-      <Skeleton className="h-72" />
+    <div role="status" className={cn('flex min-h-64 flex-col items-center justify-center px-6 py-9 text-center', className)}>
+      <span className="sr-only">Loading</span>
+      {stage > 0 && (
+        <div className="page-in flex flex-col items-center">
+          <Robot mood={stage > 1 ? 'shy' : 'idle'} className="mb-4" />
+          <p className="text-lg font-semibold">{stage > 1 ? 'Lab server was napping. Waking it up.' : 'Pinging the lab…'}</p>
+          {stage > 1 && <p className="mt-1 text-sm text-muted-foreground">The first visit after a quiet spell can take up to a minute.</p>}
+        </div>
+      )}
     </div>
   );
 }
@@ -82,7 +95,7 @@ export function PageSkeleton() {
 export function Loaded<T>({ query, children }: { query: { data: T | undefined; error: Error | null; refetch: () => unknown }; children: (data: T) => ReactNode }) {
   if (query.data !== undefined) return <>{children(query.data)}</>;
   if (query.error) return <LoadError error={query.error} retry={() => void query.refetch()} />;
-  return <PageSkeleton />;
+  return <Waiting />;
 }
 
 export function Panel({ title, action, className, children }: { title?: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
@@ -132,7 +145,7 @@ export function DataTable<T extends { id: string }>({ cols, query, rows, empty, 
 }) {
   const items = rows ?? query?.data?.items;
   if (!items && query?.error) return <LoadError error={query.error} retry={() => void query.refetch()} />;
-  if (!items) return <div className="space-y-3 p-4" role="status" aria-label="Loading">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-9" />)}</div>;
+  if (!items) return <Waiting />;
   if (!items.length) return <>{empty}</>;
   const [first, ...rest] = cols;
   const allOn = !!selection && items.every((r) => selection.has(r.id));
@@ -323,8 +336,8 @@ export function Picker<T extends { id: string }>({ id, path, params, value, onCh
             <CommandInput placeholder={placeholder} value={text} onValueChange={setText} />
             <CommandList>
               {q.error ? <p className="p-4 text-sm text-destructive">{q.error.message}</p>
-                : q.isPending ? <div className="space-y-2 p-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8" />)}</div>
-                : <CommandEmpty>No matches</CommandEmpty>}
+                : q.isPending ? <p className="p-4 text-sm text-muted-foreground" role="status">Scanning…</p>
+                : <CommandEmpty>No matches. Try another name or ID.</CommandEmpty>}
               {q.data?.items.map((item) => (
                 <CommandItem key={item.id} value={item.id} onSelect={() => { onChange(item); setOpen(false); setText(''); }}>
                   <div className="min-w-0 flex-1"><p className="truncate">{label(item)}</p>{detail && <p className="truncate text-xs text-muted-foreground">{detail(item)}</p>}</div>

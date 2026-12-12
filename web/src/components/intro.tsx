@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Emblem } from './emblem';
 import { Circuit } from './iot';
 
 const KEY = 'lab5-intro';
-const DRAW_MS = 2500;
+/** The drawing is timed for 2.5 s in index.css, then played at this speed. */
+const SPEED = 2.5;
+const DRAW_MS = 2500 / SPEED;
+const LEAVE_MS = 420;
 
 /** Plays once per session, and only when opening the app itself: a scanned label or shared link goes straight to its page. */
 export function shouldPlayIntro() {
@@ -25,6 +28,10 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
   const logo = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState(false);
   const leaving = useRef(false);
+
+  useLayoutEffect(() => {
+    for (const a of logo.current!.getAnimations({ subtree: true })) a.updatePlaybackRate(SPEED);
+  }, []);
 
   useEffect(() => {
     sessionStorage.setItem(KEY, '1');
@@ -48,15 +55,15 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
       const p = panel.getBoundingClientRect();
       const dx = to.x + to.width / 2 - (from.x + from.width / 2);
       const dy = to.y + to.height / 2 - (from.y + from.height / 2);
-      playing.push(el.animate({ transform: ['none', `translate(${dx}px, ${dy}px) scale(${to.width / from.width})`] }, { ...run, duration: 850 }));
+      playing.push(el.animate({ transform: ['none', `translate(${dx}px, ${dy}px) scale(${to.width / from.width})`] }, { ...run, duration: LEAVE_MS }));
       playing.push(back.current!.animate({
         clipPath: ['inset(0)', `inset(${p.top}px ${innerWidth - p.right}px ${Math.max(0, innerHeight - p.bottom)}px ${p.left}px)`],
-      }, { ...run, duration: 850 }));
+      }, { ...run, duration: LEAVE_MS }));
       // The sign-in page shares this backdrop, so it fades in around the logo.
-      playing.push(back.current!.animate({ opacity: [1, 1, 0], offset: [0, 0.35, 1] }, { ...run, duration: 850, easing: 'linear' }));
+      playing.push(back.current!.animate({ opacity: [1, 1, 0], offset: [0, 0.35, 1] }, { ...run, duration: LEAVE_MS, easing: 'linear' }));
     } else {
-      playing.push(el.animate({ transform: ['none', 'scale(.94)', 'scale(9)'], offset: [0, 0.22, 1] }, { ...run, duration: 800, easing: 'cubic-bezier(.6,0,.9,.4)' }));
-      playing.push(root.current!.animate({ opacity: [1, 1, 0], offset: [0, 0.5, 1] }, { ...run, duration: 800, easing: 'linear' }));
+      playing.push(el.animate({ transform: ['none', 'scale(.94)', 'scale(9)'], offset: [0, 0.22, 1] }, { ...run, duration: LEAVE_MS, easing: 'cubic-bezier(.6,0,.9,.4)' }));
+      playing.push(root.current!.animate({ opacity: [1, 1, 0], offset: [0, 0.5, 1] }, { ...run, duration: LEAVE_MS, easing: 'linear' }));
     }
     await Promise.allSettled(playing.map((a) => a.finished));
     if (target) target.style.visibility = '';

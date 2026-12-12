@@ -23,7 +23,7 @@ export interface PacketRow extends PacketBase { component: { id: string; name: s
 export interface StudentRef { id: string; name: string; niatId: string }
 export interface ProjectRef { id: string; code: string; name: string }
 export interface Student extends StudentRef {
-  email: string; phone: string | null; department: string; year: number; isActive: boolean; holding: number; createdAt: string;
+  email: string | null; phone: string | null; department: string | null; year: number; isActive: boolean; holding: number; createdAt: string;
 }
 export interface Issue {
   id: string; code: string; quantity: number; returnedQty: number; consumedQty: number; damagedQty: number; lostQty: number; outstandingQty: number;

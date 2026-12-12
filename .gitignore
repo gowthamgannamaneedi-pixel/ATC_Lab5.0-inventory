@@ -10,3 +10,7 @@ dev-dist/
 server/src/generated/
 .devdata/
 *.log
+# Student lists are personal data and this repository is public
+private/
+*.xlsx
+*.csv

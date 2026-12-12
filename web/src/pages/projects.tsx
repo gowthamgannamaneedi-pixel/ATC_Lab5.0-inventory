@@ -7,7 +7,7 @@ import { Busy, Choice, Code, Confirm, DataTable, Empty, Facts, Field, Figures, F
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { api, fileUrl, uploadImage } from '@/lib/api';
-import { formatDate, formatDateTime, formatDay, localDay, num, projectStatus } from '@/lib/format';
+import { formatDate, formatDateTime, formatDay, localDay, num, projectStatus, yearName } from '@/lib/format';
 import { useAction, useList, useListParams } from '@/lib/hooks';
 import type { Issue, Project, ProjectDetail, ProjectStatus, Student, StudentRef, Txn } from '@/lib/types';
 
@@ -30,7 +30,7 @@ function ProjectDialog({ project: p, onClose }: { project?: ProjectDetail; onClo
         <Field label="Description" className="sm:col-span-2">{(id) => <Textarea id={id} rows={3} maxLength={5000} {...on('description')} />}</Field>
         <div className="space-y-2 sm:col-span-2">
           <Field label="Team">{(id) => (
-            <Picker<Student> id={id} path="/students" value={null} placeholder="Add a student by NIAT ID or name" label={(s) => s.name} detail={(s) => `${s.niatId}, ${s.department}`}
+            <Picker<Student> id={id} path="/students" value={null} placeholder="Add a student by NIAT ID or name" label={(s) => s.name} detail={(s) => `${s.niatId}, ${yearName(s.year)}`}
               onChange={(s) => s && !team.some((t) => t.id === s.id) && setTeam([...team, { id: s.id, name: s.name, niatId: s.niatId, isLead: !team.length }])} />
           )}</Field>
           {team.length > 0 && (

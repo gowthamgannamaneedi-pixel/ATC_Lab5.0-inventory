@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import { useMe } from '@/lib/auth';
-import { formatDateTime, formatDay, inDays, localDay, num, packetStatus, projectStatus } from '@/lib/format';
+import { formatDateTime, formatDay, inDays, localDay, num, packetStatus, projectStatus, yearName } from '@/lib/format';
 import { useAction, useList } from '@/lib/hooks';
 import type { PacketDetail, Project, Student } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -111,7 +111,7 @@ export function IssuePage() {
             <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); setConfirming(true); }}>
               <Field label="Student">{(id) => (
                 <Picker<Student> id={id} path="/students" value={student} onChange={(s) => { setStudent(s); setProjectId(''); }} placeholder="Search by NIAT ID or name" label={(s) => `${s.name}, ${s.niatId}`}
-                  detail={(s) => `${s.niatId}, ${s.department}, year ${s.year}${s.holding ? `, holding ${s.holding}` : ''}`} />
+                  detail={(s) => `${s.niatId}, ${yearName(s.year)}${s.holding ? `, holding ${s.holding}` : ''}`} />
               )}</Field>
 
               {student && (
