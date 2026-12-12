@@ -4,8 +4,9 @@ dev-dist/
 .env
 .env.*
 !.env.example
-# Local addresses only, no secrets
+# Public values only, no secrets
 !web/.env.development
+!web/.env.production
 server/src/generated/
 .devdata/
 *.log

@@ -49,7 +49,7 @@ Database migrations run each time the API starts. On the free plan the API sleep
 
 ### 3. Vercel (web app)
 
-Import the same repository, set **Root Directory** to `web`, and add `VITE_API_URL` (the Render address) and `VITE_SUPABASE_ANON_KEY` (the publishable key).
+Import the same repository, set **Root Directory** to `web`, and deploy. The Render address and the Supabase publishable key are in `web/.env.production`. Both are public. Change them there if yours differ.
 
 Some networks in India do not resolve `supabase.co`. The web app therefore sends sign-in to its own address, and `web/vercel.json` forwards it to Supabase. If you change Supabase project, update the address there and in `render.yaml`.
 
