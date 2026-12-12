@@ -1,0 +1,15 @@
+{
+  "name": "lab5-inventory",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": ">=22" },
+  "workspaces": ["server", "web"],
+  "scripts": {
+    "dev": "node dev/start.mjs",
+    "db:up": "node dev/postgres.mjs start",
+    "db:down": "node dev/postgres.mjs stop",
+    "build": "npm run build -w server && npm run build -w web",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
+    "test": "npm test -w server"
+  }
+}

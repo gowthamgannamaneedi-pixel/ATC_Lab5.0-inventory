@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "lab", "runtimeExecutable": "node", "runtimeArgs": ["dev/start.mjs"], "port": 5173 },
+    { "name": "preview", "runtimeExecutable": "npm", "runtimeArgs": ["run", "preview", "-w", "web"], "port": 4173 }
+  ]
+}

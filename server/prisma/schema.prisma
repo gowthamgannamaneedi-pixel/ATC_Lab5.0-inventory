@@ -1,0 +1,458 @@
+// Stock counters on `packets` are a projection of `inventory_transactions`.
+// They are written ONLY by the database trigger in the `inventory_ledger`
+// migration; application code inserts ledger rows and never updates counters.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  LAB_COORDINATOR
+  STUDENT
+}
+
+enum PacketStatus {
+  AVAILABLE
+  ISSUED
+  PARTIALLY_ISSUED
+  PARTIALLY_CONSUMED
+  CONSUMED
+  RETURNED
+  DAMAGED
+  LOST
+}
+
+enum ProjectStatus {
+  PROPOSED
+  APPROVED
+  IN_PROGRESS
+  TESTING
+  COMPLETED
+  ON_HOLD
+}
+
+enum IssueStatus {
+  OUTSTANDING
+  PARTIALLY_RETURNED
+  CLOSED
+}
+
+enum TransactionType {
+  PACKET_CREATED
+  ISSUE
+  RETURN
+  CONSUME
+  DAMAGE
+  LOSS
+  ADJUSTMENT
+  VOID
+}
+
+enum AdjustmentKind {
+  CORRECTION
+  REPAIRED
+  RECOVERED
+}
+
+enum AdjustmentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum NotificationType {
+  LOW_STOCK
+  OVERDUE_RETURN
+  PENDING_RETURN
+  DAMAGED
+  MISSING
+  ISSUED
+  PROJECT_COMPLETED
+  ADJUSTMENT
+}
+
+/// id equals the Supabase Auth user id.
+model User {
+  id              String   @id @db.Uuid
+  email           String   @unique
+  fullName        String   @map("full_name")
+  role            UserRole
+  canAddInventory Boolean  @default(false) @map("can_add_inventory")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  student             Student?
+  issuesMade          ComponentIssue[]
+  returnsReceived     ComponentReturn[]
+  transactions        InventoryTransaction[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+  projectsCreated     Project[]
+  projectUpdates      ProjectUpdate[]
+  adjustmentsAsked    InventoryAdjustment[]  @relation("AdjustmentRequester")
+  adjustmentsReviewed InventoryAdjustment[]  @relation("AdjustmentReviewer")
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model Student {
+  id         String   @id @default(uuid()) @db.Uuid
+  niatId     String   @unique @map("niat_id")
+  name       String
+  email      String   @unique
+  phone      String?
+  department String
+  year       Int
+  isActive   Boolean  @default(true) @map("is_active")
+  userId     String?  @unique @map("user_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  memberships  ProjectMember[]
+  issues       ComponentIssue[]
+  transactions InventoryTransaction[]
+
+  @@index([name])
+  @@map("students")
+}
+
+model ComponentCategory {
+  id          String      @id @default(uuid()) @db.Uuid
+  name        String      @unique
+  description String?
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  components  Component[]
+
+  @@map("component_categories")
+}
+
+model StorageBox {
+  id          String      @id @default(uuid()) @db.Uuid
+  code        String      @unique
+  name        String
+  location    String
+  description String?
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  packets     Packet[]
+  components  Component[]
+
+  @@map("storage_boxes")
+}
+
+model Component {
+  id               String   @id @default(uuid()) @db.Uuid
+  code             String   @unique
+  name             String
+  description      String?
+  categoryId       String   @map("category_id") @db.Uuid
+  imageId          String?  @map("image_id") @db.Uuid
+  unit             String   @default("unit")
+  defaultPacketQty Int      @default(1) @map("default_packet_qty")
+  minStock         Int      @default(0) @map("min_stock")
+  storageBoxId     String?  @map("storage_box_id") @db.Uuid
+  packetSeq        Int      @default(0) @map("packet_seq")
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category     ComponentCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  storageBox   StorageBox?            @relation(fields: [storageBoxId], references: [id], onDelete: Restrict)
+  image        StoredFile?            @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  packets      Packet[]
+  issues       ComponentIssue[]
+  transactions InventoryTransaction[]
+
+  @@index([categoryId])
+  @@index([name])
+  @@map("components")
+}
+
+model Packet {
+  id           String       @id @default(uuid()) @db.Uuid
+  code         String       @unique
+  /// Random, unguessable identifier; the only thing encoded in the QR code.
+  qrToken      String       @unique @map("qr_token")
+  componentId  String       @map("component_id") @db.Uuid
+  storageBoxId String?      @map("storage_box_id") @db.Uuid
+  initialQty   Int          @map("initial_qty")
+  totalQty     Int          @default(0) @map("total_qty")
+  availableQty Int          @default(0) @map("available_qty")
+  issuedQty    Int          @default(0) @map("issued_qty")
+  consumedQty  Int          @default(0) @map("consumed_qty")
+  damagedQty   Int          @default(0) @map("damaged_qty")
+  lostQty      Int          @default(0) @map("lost_qty")
+  returnedQty  Int          @default(0) @map("returned_qty")
+  status       PacketStatus @default(AVAILABLE)
+  version      Int          @default(0)
+  notes        String?
+  voidedAt     DateTime?    @map("voided_at") @db.Timestamptz(3)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  component    Component              @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  storageBox   StorageBox?            @relation(fields: [storageBoxId], references: [id], onDelete: Restrict)
+  issues       ComponentIssue[]
+  transactions InventoryTransaction[]
+  adjustments  InventoryAdjustment[]
+
+  @@index([componentId])
+  @@index([storageBoxId])
+  @@index([status])
+  @@map("packets")
+}
+
+model Project {
+  id             String        @id @default(uuid()) @db.Uuid
+  seq            Int           @unique @default(autoincrement())
+  code           String        @unique
+  name           String
+  description    String?
+  mentorName     String?       @map("mentor_name")
+  startDate      DateTime      @map("start_date") @db.Date
+  expectedEndDate DateTime?    @map("expected_end_date") @db.Date
+  completedAt    DateTime?     @map("completed_at") @db.Timestamptz(3)
+  status         ProjectStatus @default(PROPOSED)
+  createdById    String        @map("created_by_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy    User                   @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  members      ProjectMember[]
+  updates      ProjectUpdate[]
+  images       ProjectImage[]
+  issues       ComponentIssue[]
+  transactions InventoryTransaction[]
+
+  @@index([status])
+  @@map("projects")
+}
+
+model ProjectMember {
+  projectId String    @map("project_id") @db.Uuid
+  studentId String    @map("student_id") @db.Uuid
+  isLead    Boolean   @default(false) @map("is_lead")
+  joinedAt  DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
+  /// Members are deactivated, not deleted, so history keeps its context.
+  leftAt    DateTime? @map("left_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, studentId])
+  @@index([studentId])
+  @@map("project_members")
+}
+
+model ProjectUpdate {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  author  User    @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt])
+  @@map("project_updates")
+}
+
+model ProjectImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  fileId    String   @unique @map("file_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project Project    @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  file    StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("project_images")
+}
+
+/// Small, client-compressed images (max 1 MB).
+model StoredFile {
+  id          String        @id @default(uuid()) @db.Uuid
+  contentType String        @map("content_type")
+  data        Bytes
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  components  Component[]
+  projectImage ProjectImage?
+
+  @@map("stored_files")
+}
+
+model ComponentIssue {
+  id              String      @id @default(uuid()) @db.Uuid
+  seq             Int         @unique @default(autoincrement())
+  /// Client-generated key: retrying a request cannot issue twice.
+  clientRequestId String      @unique @map("client_request_id") @db.Uuid
+  packetId        String      @map("packet_id") @db.Uuid
+  componentId     String      @map("component_id") @db.Uuid
+  studentId       String      @map("student_id") @db.Uuid
+  projectId       String      @map("project_id") @db.Uuid
+  issuedById      String      @map("issued_by_id") @db.Uuid
+  quantity        Int
+  returnedQty     Int         @default(0) @map("returned_qty")
+  consumedQty     Int         @default(0) @map("consumed_qty")
+  damagedQty      Int         @default(0) @map("damaged_qty")
+  lostQty         Int         @default(0) @map("lost_qty")
+  outstandingQty  Int         @map("outstanding_qty")
+  status          IssueStatus @default(OUTSTANDING)
+  notes           String?
+  issuedAt        DateTime    @default(now()) @map("issued_at") @db.Timestamptz(3)
+  dueDate         DateTime?   @map("due_date") @db.Date
+  closedAt        DateTime?   @map("closed_at") @db.Timestamptz(3)
+
+  packet       Packet                 @relation(fields: [packetId], references: [id], onDelete: Restrict)
+  component    Component              @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  student      Student                @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  project      Project                @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  issuedBy     User                   @relation(fields: [issuedById], references: [id], onDelete: Restrict)
+  returns      ComponentReturn[]
+  transactions InventoryTransaction[]
+
+  @@index([packetId])
+  @@index([componentId])
+  @@index([studentId, status])
+  @@index([projectId])
+  @@index([status, dueDate])
+  @@index([issuedAt])
+  @@map("component_issues")
+}
+
+model ComponentReturn {
+  id              String   @id @default(uuid()) @db.Uuid
+  seq             Int      @unique @default(autoincrement())
+  clientRequestId String   @unique @map("client_request_id") @db.Uuid
+  issueId         String   @map("issue_id") @db.Uuid
+  receivedById    String   @map("received_by_id") @db.Uuid
+  returnedQty     Int      @default(0) @map("returned_qty")
+  consumedQty     Int      @default(0) @map("consumed_qty")
+  damagedQty      Int      @default(0) @map("damaged_qty")
+  lostQty         Int      @default(0) @map("lost_qty")
+  notes           String?
+  returnedAt      DateTime @default(now()) @map("returned_at") @db.Timestamptz(3)
+
+  issue        ComponentIssue         @relation(fields: [issueId], references: [id], onDelete: Restrict)
+  receivedBy   User                   @relation(fields: [receivedById], references: [id], onDelete: Restrict)
+  transactions InventoryTransaction[]
+
+  @@index([issueId])
+  @@index([returnedAt])
+  @@map("component_returns")
+}
+
+/// Append-only ledger. UPDATE and DELETE are rejected by the database.
+model InventoryTransaction {
+  id             String          @id @default(uuid()) @db.Uuid
+  seq            Int             @unique @default(autoincrement())
+  type           TransactionType
+  packetId       String          @map("packet_id") @db.Uuid
+  componentId    String          @map("component_id") @db.Uuid
+  quantity       Int
+  deltaTotal     Int             @default(0) @map("delta_total")
+  deltaAvailable Int             @default(0) @map("delta_available")
+  deltaIssued    Int             @default(0) @map("delta_issued")
+  deltaConsumed  Int             @default(0) @map("delta_consumed")
+  deltaDamaged   Int             @default(0) @map("delta_damaged")
+  deltaLost      Int             @default(0) @map("delta_lost")
+  /// Filled by the database trigger.
+  availableAfter Int             @default(0) @map("available_after")
+  issueId        String?         @map("issue_id") @db.Uuid
+  returnId       String?         @map("return_id") @db.Uuid
+  adjustmentId   String?         @map("adjustment_id") @db.Uuid
+  studentId      String?         @map("student_id") @db.Uuid
+  projectId      String?         @map("project_id") @db.Uuid
+  performedById  String          @map("performed_by_id") @db.Uuid
+  reason         String?
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  packet      Packet               @relation(fields: [packetId], references: [id], onDelete: Restrict)
+  component   Component            @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  issue       ComponentIssue?      @relation(fields: [issueId], references: [id], onDelete: Restrict)
+  return      ComponentReturn?     @relation(fields: [returnId], references: [id], onDelete: Restrict)
+  adjustment  InventoryAdjustment? @relation(fields: [adjustmentId], references: [id], onDelete: Restrict)
+  student     Student?             @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  project     Project?             @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  performedBy User                 @relation(fields: [performedById], references: [id], onDelete: Restrict)
+
+  @@index([packetId, createdAt])
+  @@index([componentId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([studentId, createdAt])
+  @@index([type, createdAt])
+  @@index([createdAt])
+  @@map("inventory_transactions")
+}
+
+model InventoryAdjustment {
+  id            String           @id @default(uuid()) @db.Uuid
+  packetId      String           @map("packet_id") @db.Uuid
+  kind          AdjustmentKind
+  /// Signed change to the available quantity.
+  delta         Int
+  reason        String
+  status        AdjustmentStatus @default(PENDING)
+  requestedById String           @map("requested_by_id") @db.Uuid
+  reviewedById  String?          @map("reviewed_by_id") @db.Uuid
+  reviewNote    String?          @map("review_note")
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  reviewedAt    DateTime?        @map("reviewed_at") @db.Timestamptz(3)
+
+  packet       Packet                 @relation(fields: [packetId], references: [id], onDelete: Restrict)
+  requestedBy  User                   @relation("AdjustmentRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewedBy   User?                  @relation("AdjustmentReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  transactions InventoryTransaction[]
+
+  @@index([status, createdAt])
+  @@index([packetId])
+  @@map("inventory_adjustments")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType
+  title     String
+  body      String
+  link      String?
+  /// Prevents the same alert from being raised twice for one recipient.
+  dedupeKey String?          @map("dedupe_key")
+  readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+/// Append-only. UPDATE and DELETE are rejected by the database.
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  details    Json?
+  ip         String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

@@ -1,0 +1,85 @@
+/* Motion language: the lab is a live network. Pulses are current, dots are LEDs.
+   Only transform, opacity and dash offsets move, so it stays smooth on lab phones.
+   Everything here is switched off by the system's reduced-motion setting. */
+.iot-signal { position: absolute; inset: auto 0 -1px 0; height: 2px; overflow: hidden; }
+.iot-signal::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 34%; opacity: 0; background: linear-gradient(90deg, transparent, #e11d21 70%, #f7b955); }
+.led { position: relative; border-radius: 999px; }
+.iot-drift, .iot-in, .iot-out, .iot-ping, .iot-tick { opacity: 0; }
+.iot-chip { outline: none; cursor: pointer; }
+.iot-chip-body { transition: fill .2s, stroke .2s; }
+.iot-chip:hover .iot-chip-body, .iot-chip:focus-visible .iot-chip-body { fill: #35090a; stroke: #fde2b8; }
+.iot-deliver-packet { offset-path: path('M100 62H168L192 46H262L286 62H320'); offset-distance: 100%; opacity: 0; }
+.iot-arrive-ring { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.iot-arrive { transform-box: fill-box; transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) { .iot-tick { opacity: 1; } .scan-beam { display: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .iot-signal-on::after { opacity: 1; animation: signal-run .95s cubic-bezier(.45,0,.4,1) infinite; }
+
+  /* Live states breathe like a status light. */
+  .led-live::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: led 2.4s ease-out infinite; }
+
+  .iot-drift { stroke-dasharray: .05 2; animation: drift 9s var(--d) linear infinite; }
+  .iot-wire { stroke-dasharray: 1; animation: wire .9s var(--d) cubic-bezier(.5,0,.2,1) backwards; }
+  .iot-in { stroke-dasharray: .07 2; animation: run-in 3.6s var(--d) linear infinite; }
+  .iot-out { stroke-dasharray: .07 2; animation: run-out 3.6s var(--d) linear infinite; }
+  .iot-ping { transform-box: fill-box; transform-origin: center; animation: ping 3.2s var(--d) ease-out infinite; }
+  .iot-chip { animation: rise .5s var(--d) cubic-bezier(.2,.8,.2,1) backwards; }
+  .iot-blink { animation: blink 1.8s var(--d) steps(1) infinite; }
+
+  .iot-deliver-line { stroke-dasharray: 1; animation: wire .7s .25s cubic-bezier(.6,0,.3,1) backwards; }
+  .iot-deliver-packet { animation: deliver .75s .25s cubic-bezier(.6,0,.3,1) both; }
+  .iot-arrive { animation: arrive .35s .95s cubic-bezier(.3,1.5,.5,1) backwards; }
+  .iot-arrive-ring { animation: ring-out .8s .95s ease-out; }
+  .iot-tick { opacity: 1; stroke-dasharray: 1; animation: wire .3s 1.15s ease-out backwards; }
+
+  /* Screens and rows arrive in sequence. Delays stop at the eighth row, so long tables are never slow. */
+  .page-in { animation: page .32s cubic-bezier(.2,.8,.2,1) backwards; }
+  main tbody tr, main ul.divide-y > li { animation: row .34s calc(var(--n, 8) * 28ms) cubic-bezier(.2,.8,.2,1) backwards; }
+  :is(main tbody tr, main ul.divide-y > li):nth-child(1) { --n: 0; } :is(main tbody tr, main ul.divide-y > li):nth-child(2) { --n: 1; }
+  :is(main tbody tr, main ul.divide-y > li):nth-child(3) { --n: 2; } :is(main tbody tr, main ul.divide-y > li):nth-child(4) { --n: 3; }
+  :is(main tbody tr, main ul.divide-y > li):nth-child(5) { --n: 4; } :is(main tbody tr, main ul.divide-y > li):nth-child(6) { --n: 5; }
+  :is(main tbody tr, main ul.divide-y > li):nth-child(7) { --n: 6; } :is(main tbody tr, main ul.divide-y > li):nth-child(8) { --n: 7; }
+
+  .nav-live { animation: nav-live .3s cubic-bezier(.2,.8,.2,1) backwards; transform-origin: center; }
+  .stock-bar > * { transform-origin: left; animation: fill .8s cubic-bezier(.2,.8,.2,1) backwards; }
+
+  /* Main actions carry a current when touched. */
+  [data-slot='button'][data-variant='default'] { position: relative; overflow: hidden; }
+  [data-slot='button'][data-variant='default']::after { content: ''; position: absolute; left: 0; bottom: 0; width: 45%; height: 2px; transform: translateX(-110%); background: linear-gradient(90deg, transparent, #fde2b8); }
+  [data-slot='button'][data-variant='default']:is(:hover, :focus-visible)::after { animation: signal-run .9s cubic-bezier(.45,0,.4,1) infinite; }
+  [data-slot='button']:active { transform: scale(.975); }
+
+  [data-slot='skeleton'] { position: relative; overflow: hidden; animation: none; }
+  [data-slot='skeleton']::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--chart-1) 14%, transparent), transparent); animation: signal-run 1.3s linear infinite; }
+
+  .scan-beam { animation: beam 2.2s cubic-bezier(.45,0,.55,1) infinite alternate; }
+  .scan-hit { animation: hit .45s cubic-bezier(.2,.8,.2,1); }
+  .scan-corner { animation: lock 2.2s ease-in-out infinite alternate; }
+
+  .qr-on { animation: qr-on .7s steps(12) backwards; }
+  .qr-sweep { animation: qr-sweep .75s cubic-bezier(.4,0,.4,1) forwards; }
+  .empty-ping::before { content: ''; position: absolute; inset: 0; border: 1.5px solid var(--chart-1); border-radius: 999px; animation: ping 2.8s ease-out infinite; }
+}
+@keyframes signal-run { from { transform: translateX(-110%); } to { transform: translateX(330%); } }
+@keyframes led { 0% { transform: scale(1); opacity: .7; } 70%, 100% { transform: scale(2.8); opacity: 0; } }
+@keyframes drift { 0% { opacity: .9; stroke-dashoffset: .05; } 45% { opacity: .9; } 50%, 100% { opacity: 0; stroke-dashoffset: -1; } }
+@keyframes wire { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes run-in { 0% { opacity: 1; stroke-dashoffset: .07; } 33% { opacity: 1; } 36%, 100% { opacity: 0; stroke-dashoffset: -1; } }
+@keyframes run-out { 0% { opacity: 1; stroke-dashoffset: -1; } 33% { opacity: 1; } 36%, 100% { opacity: 0; stroke-dashoffset: .07; } }
+@keyframes ping { 0% { transform: scale(.8); opacity: .75; } 80%, 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes blink { 0%, 72% { opacity: 1; } 78%, 92% { opacity: .25; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes page { from { opacity: 0; transform: translateY(8px); } }
+@keyframes row { from { opacity: 0; transform: translateX(-8px); } }
+@keyframes nav-live { from { transform: scaleY(0); } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes deliver { 0% { offset-distance: 0%; opacity: 1; } 90% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+@keyframes arrive { from { transform: scale(0); } }
+@keyframes ring-out { from { transform: scale(1); opacity: .9; } to { transform: scale(2); opacity: 0; } }
+@keyframes beam { from { transform: translateY(0); } to { transform: translateY(calc(var(--span) - 2px)); } }
+@keyframes lock { from { transform: scale(1); } to { transform: scale(.965); } }
+@keyframes hit { 0% { box-shadow: inset 0 0 0 0 #fde2b8; } 35% { box-shadow: inset 0 0 0 10px #fde2b8; } }
+@keyframes qr-on { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes qr-sweep { from { top: 0; opacity: 1; } to { top: 100%; opacity: 0; } }
