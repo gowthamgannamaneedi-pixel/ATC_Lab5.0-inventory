@@ -83,3 +83,44 @@
 @keyframes hit { 0% { box-shadow: inset 0 0 0 0 #fde2b8; } 35% { box-shadow: inset 0 0 0 10px #fde2b8; } }
 @keyframes qr-on { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 @keyframes qr-sweep { from { top: 0; opacity: 1; } to { top: 100%; opacity: 0; } }
+
+/* ---- Sign-in: plugging into the lab --------------------------------------- */
+.dark.plug-card { color-scheme: dark; --input: #8a4a4c; --ring: #f7b955; --muted-foreground: #d9b99a; --destructive: #ff9a94; }
+.plug-card [data-slot='input'] { height: 2.875rem; font-size: 1rem; background: #35090a; color: #fde2b8; }
+.plug-card [data-slot='input']:-webkit-autofill { -webkit-text-fill-color: #fde2b8; box-shadow: inset 0 0 0 99px #35090a; caret-color: #fde2b8; }
+.plug-live { stroke: #f7b955; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .45s cubic-bezier(.5,0,.2,1), stroke .2s; }
+.plug-live.is-live { stroke-dashoffset: 0; }
+.plug-live.is-dead { stroke: #6b5a52; }
+.plug-pulse, .bench-flow, .bench-echo { opacity: 0; }
+.bench-led { opacity: .3; }
+.plug[data-awake] .bench-led { opacity: 1; }
+.bench-horn { transform-origin: 110px 404px; transform: rotate(-38deg); transition: transform .5s cubic-bezier(.3,1.5,.5,1); }
+.plug[data-awake] .bench-horn { transform: rotate(38deg); }
+.face :is(.face-x, .face-smile, .face-frown) { display: none; }
+.face-eyes { transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.face-eye { transform-box: fill-box; transform-origin: center; transition: transform .16s; }
+.face-look .face-eyes { transform: translate(9px, -5px); }
+.face-shy .face-eye { transform: scaleY(.12); }
+.face-peek .face-eye { transform: scaleY(.12); }
+.face-peek .face-eye-r { transform: none; }
+.face-happy .face-smile, .face-look .face-smile, .face-sad :is(.face-x, .face-frown) { display: inline; }
+:is(.face-happy, .face-look, .face-sad) .face-flat, .face-sad .face-eyes { display: none; }
+@media (prefers-reduced-motion: reduce) { .plug-live, .bench-horn, .face-eyes, .face-eye { transition: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .plug-card { animation: plug-card .5s cubic-bezier(.2,.8,.2,1) backwards; }
+  .plug-pulse { stroke-dasharray: .12 2; animation: run-out 2.4s linear infinite; animation-name: plug-run; }
+  .plug[data-busy] .plug-pulse { animation-duration: .7s; }
+  .bench-flow { stroke-dasharray: .3 2; animation: plug-run 3.4s var(--d) linear infinite; }
+  .plug[data-busy] .bench-flow { animation-duration: .8s; }
+  .bench-part { animation: bob 5s calc(var(--d) * -9) ease-in-out infinite alternate; }
+  .plug[data-awake] .bench-echo { animation: echo 1.6s var(--d) ease-out infinite; }
+  .plug[data-awake] .bench-led { animation: blink 1.1s steps(1) infinite; }
+  .plug[data-busy] .bench-horn { animation: sweep .5s ease-in-out infinite alternate; }
+  .face-idle .face-eye { animation: eye-blink 4.2s infinite; }
+}
+@keyframes plug-card { from { opacity: 0; } }
+@keyframes plug-run { 0% { opacity: 1; stroke-dashoffset: .12; } 55% { opacity: 1; } 60%, 100% { opacity: 0; stroke-dashoffset: -1; } }
+@keyframes bob { from { transform: translateY(-4px); } to { transform: translateY(5px); } }
+@keyframes echo { 0% { opacity: 0; transform: translateY(16px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+@keyframes sweep { from { transform: rotate(-60deg); } to { transform: rotate(60deg); } }
+@keyframes eye-blink { 0%, 92%, 100% { transform: none; } 96% { transform: scaleY(.1); } }

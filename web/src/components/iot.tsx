@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useNavigate } from 'react-router-dom';
 import { num } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { NIAT, SHIELD } from './emblem-paths';
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const delay = (s: number) => ({ '--d': `${s.toFixed(2)}s` }) as React.CSSProperties;
@@ -86,7 +85,7 @@ const wideQuery = matchMedia('(min-width: 768px)');
 const useWide = () => useSyncExternalStore((cb) => { wideQuery.addEventListener('change', cb); return () => wideQuery.removeEventListener('change', cb); }, () => wideQuery.matches);
 
 /**
- * Real components as chips wired to the shield. Pulses leave the shield where stock is with
+ * Real components as chips wired to the logo. Pulses leave the logo where stock is with
  * students and arrive where it is in the lab; an amber light means the chip is below its minimum.
  */
 export function LabNetwork({ nodes }: { nodes: NetNode[] }) {
@@ -97,16 +96,17 @@ export function LabNetwork({ nodes }: { nodes: NetNode[] }) {
   const left = list.filter((_, i) => i % 2 === 0);
   const right = list.filter((_, i) => i % 2 === 1);
   const cx = W / 2;
-  const cy = wide ? H / 2 : 236;
+  const cy = wide ? H / 2 : 239;
+  const r = wide ? 82 : 68;
   const place = (side: NetNode[], isLeft: boolean) => side.map((n, i) => {
     const pad = wide ? 22 : 8;
     const x = isLeft ? pad : W - pad - cw;
     const gap = (H - 2 * pad - ch) / Math.max(1, side.length - 1);
-    // On a phone the first two rows sit above the shield and the third below it.
+    // On a phone the first two rows sit above the logo and the third below it.
     const y = !wide ? [pad + 6, 92, H - pad - 6 - ch][i]! : side.length === 1 ? cy - ch / 2 : pad + gap * i;
     const px = isLeft ? x + cw : x;
     const py = y + ch / 2;
-    const port = wide ? { x: cx + (isLeft ? -46 : 46), y: cy - 16 + i * 16 } : { x: cx + (isLeft ? -1 : 1) * [7, 16, 7][i]!, y: py < cy ? cy - 46 : cy + 50 };
+    const port = wide ? { x: cx + (isLeft ? -1 : 1) * (r - 3), y: cy - 16 + i * 16 } : { x: cx + (isLeft ? -1 : 1) * [7, 16, 7][i]!, y: py < cy ? cy - r + 3 : cy + r - 3 };
     const dir = isLeft ? 1 : -1;
     const dy = port.y - py;
     const bend = wide ? Math.min(Math.abs(dy), 110) : 0;
@@ -129,12 +129,8 @@ export function LabNetwork({ nodes }: { nodes: NetNode[] }) {
           </g>
         ))}
         <g>
-          {[0, 1].map((k) => <circle key={k} className="iot-ping" style={delay(k * 1.6)} cx={cx} cy={cy} r={wide ? 62 : 54} fill="none" stroke="#e11d21" strokeWidth="2" />)}
-          <svg x={cx - (wide ? 62 : 54)} y={cy - (wide ? 72 : 62)} width={wide ? 124 : 108} height={wide ? 144 : 124} viewBox="352 340 320 392">
-            <path d={SHIELD[0]} fill="#490a0b" />
-            <g fill="none" stroke="#e11d21" strokeWidth="13">{SHIELD.map((d) => <path key={d} d={d} />)}</g>
-            <g fill="#fde2b8">{NIAT.map((d) => <path key={d} d={d} />)}</g>
-          </svg>
+          {[0, 1].map((k) => <circle key={k} className="iot-ping" style={delay(k * 1.6)} cx={cx} cy={cy} r={r} fill="none" stroke="#e11d21" strokeWidth="2" />)}
+          <image href="/logo.svg" x={cx - r} y={cy - r} width={r * 2} height={r * 2} />
         </g>
         {placed.map(({ n, x, y, px, py, i }) => (
           <a key={n.id} href={`/components/${n.id}`} className="iot-chip" style={delay(0.15 + i * 0.07)} onClick={(e) => { e.preventDefault(); navigate(`/components/${n.id}`); }}
@@ -153,7 +149,7 @@ export function LabNetwork({ nodes }: { nodes: NetNode[] }) {
   );
 }
 
-/** Plays once when components change hands: a packet leaves the shield and the other end lights up. */
+/** Plays once when components change hands: a packet leaves the logo and the other end lights up. */
 export function Handover({ to }: { to: string }) {
   return (
     <div className="relative overflow-hidden bg-brand">
@@ -163,9 +159,7 @@ export function Handover({ to }: { to: string }) {
           <path d="M100 62H168L192 46H262L286 62H320" stroke="#7d2022" strokeWidth="3" />
           <path className="iot-deliver-line" d="M100 62H168L192 46H262L286 62H320" pathLength={1} stroke="#e11d21" strokeWidth="3" />
         </g>
-        <svg x="38" y="22" width="66" height="80" viewBox="352 340 320 392">
-          <path d={SHIELD[0]} fill="#490a0b" /><g fill="none" stroke="#e11d21" strokeWidth="15">{SHIELD.map((d) => <path key={d} d={d} />)}</g><g fill="#fde2b8">{NIAT.map((d) => <path key={d} d={d} />)}</g>
-        </svg>
+        <image href="/logo.svg" x="14" y="16" width="92" height="92" />
         <rect className="iot-deliver-packet" x="-9" y="-7" width="18" height="14" rx="2" fill="#fde2b8" />
         <circle className="iot-arrive-ring" cx="346" cy="62" r="24" fill="none" stroke="#fde2b8" strokeWidth="2" />
         <circle cx="346" cy="62" r="24" fill="#230405" stroke="#e11d21" strokeWidth="3" />

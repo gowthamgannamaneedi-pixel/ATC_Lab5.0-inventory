@@ -7,7 +7,6 @@ export const packetUrl = (token: string) => `${env.APP_URL}/p/${token}`;
 
 const asset = (name: string) => join(import.meta.dirname, '../../assets', name);
 export const LOGO = asset('logo.png');
-const MARK = asset('mark.png');
 
 const mm = (n: number) => (n * 72) / 25.4;
 const PAGE = { cols: 3, rows: 7, w: mm(63.5), h: mm(38.1), left: mm(7.2), top: mm(15.1), gapX: mm(2.5) };
@@ -29,10 +28,10 @@ export async function labelsPdf(labels: Label[]): Promise<PDFKit.PDFDocument> {
     doc.image(qr, x + mm(1.5), y + (PAGE.h - size) / 2, { width: size });
     const tx = x + mm(33);
     const width = PAGE.w - mm(35.5);
-    doc.image(MARK, tx, y + mm(3.2), { width: mm(4.5) });
-    doc.fillColor('#444').font('Helvetica').fontSize(6).text('5.0 Lab, NIAT x CDU', tx + mm(5.7), y + mm(4.6), { width: width - mm(5.7) });
-    doc.fillColor('#000').font('Helvetica-Bold').fontSize(9).text(l.component, tx, y + mm(8.5), { width, height: mm(11), ellipsis: true });
-    doc.fontSize(l.code.length > 16 ? 6.5 : 8).text(l.code, tx, y + mm(21), { width });
+    doc.image(LOGO, tx, y + mm(2), { width: mm(9) });
+    doc.fillColor('#444').font('Helvetica').fontSize(6).text('5.0 Lab, NIAT x CDU', tx + mm(10.2), y + mm(4.2), { width: width - mm(10.2) });
+    doc.fillColor('#000').font('Helvetica-Bold').fontSize(9).text(l.component, tx, y + mm(12), { width, height: mm(8.5), ellipsis: true });
+    doc.fontSize(l.code.length > 16 ? 6.5 : 8).text(l.code, tx, y + mm(21.5), { width });
     doc.font('Helvetica').fontSize(7).fillColor('#333').text(l.quantity, tx, y + mm(26.5), { width, height: mm(3.5), ellipsis: true });
     if (l.box) doc.text(`Box ${l.box}`, tx, y + mm(30), { width, height: mm(3.5), ellipsis: true });
   }

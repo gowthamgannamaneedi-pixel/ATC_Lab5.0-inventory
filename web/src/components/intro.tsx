@@ -42,6 +42,8 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
     const run = { fill: 'forwards', easing: 'cubic-bezier(.7,0,.2,1)' } as const;
     const playing: Animation[] = [];
     if (target && panel) {
+      // The moving logo takes this one's place, so only one is ever visible.
+      target.style.visibility = 'hidden';
       const to = target.getBoundingClientRect();
       const p = panel.getBoundingClientRect();
       const dx = to.x + to.width / 2 - (from.x + from.width / 2);
@@ -50,11 +52,14 @@ export function Intro({ ready, onDone }: { ready: boolean; onDone: () => void })
       playing.push(back.current!.animate({
         clipPath: ['inset(0)', `inset(${p.top}px ${innerWidth - p.right}px ${Math.max(0, innerHeight - p.bottom)}px ${p.left}px)`],
       }, { ...run, duration: 850 }));
+      // The sign-in page shares this backdrop, so it fades in around the logo.
+      playing.push(back.current!.animate({ opacity: [1, 1, 0], offset: [0, 0.35, 1] }, { ...run, duration: 850, easing: 'linear' }));
     } else {
       playing.push(el.animate({ transform: ['none', 'scale(.94)', 'scale(9)'], offset: [0, 0.22, 1] }, { ...run, duration: 800, easing: 'cubic-bezier(.6,0,.9,.4)' }));
       playing.push(root.current!.animate({ opacity: [1, 1, 0], offset: [0, 0.5, 1] }, { ...run, duration: 800, easing: 'linear' }));
     }
     await Promise.allSettled(playing.map((a) => a.finished));
+    if (target) target.style.visibility = '';
     onDone();
   }, [onDone]);
 

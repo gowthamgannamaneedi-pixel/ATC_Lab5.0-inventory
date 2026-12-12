@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['mark.svg', 'logo.svg', 'apple-touch-icon.png'],
+      includeAssets: ['logo.svg', 'apple-touch-icon.png'],
       manifest: {
         id: '/', name: '5.0 Lab Inventory', short_name: '5.0 Lab', description: 'Inventory and project records for the 5.0 Lab, NIAT x CDU',
         start_url: '/', scope: '/', display: 'standalone', background_color: '#490a0b', theme_color: '#490a0b',

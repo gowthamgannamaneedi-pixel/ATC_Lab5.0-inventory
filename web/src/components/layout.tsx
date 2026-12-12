@@ -54,9 +54,6 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-/** Below about 40px the ring lettering is unreadable, so small placements use the shield alone. */
-export const Mark = ({ className }: { className?: string }) => <img src="/mark.svg" alt="" className={cn('size-8 rounded-[5px]', className)} />;
-
 function Alerts() {
   const q = useQuery({
     queryKey: ['/notifications', 'bell'], refetchInterval: 60_000,
@@ -114,7 +111,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       <header className="sticky top-0 z-30 flex h-[calc(3.25rem+env(safe-area-inset-top))] items-center justify-between border-b bg-background px-4 pt-[env(safe-area-inset-top)] md:justify-end md:px-8">
-        <Link to="/" className="flex items-center gap-2.5 font-semibold md:hidden"><Mark />5.0 Lab</Link>
+        <Link to="/" className="flex items-center gap-2.5 font-semibold md:hidden"><img src="/logo.svg" alt="" className="size-11" />5.0 Lab</Link>
         <div className="flex items-center gap-1"><Alerts /><AccountMenu /></div>
         <SignalBar />
       </header>
